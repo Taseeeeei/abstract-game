@@ -14,6 +14,16 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.webmanifest': 'applicatio
 
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+  if (url === '/api/rooms') {
+    // 参加者を待っている部屋の一覧（ホストが接続中で、2人目の席が空いている部屋）
+    const list = [...rooms.values()]
+      .filter(r => r.socks[0] && !r.tokens[1] && !r.names[1] && r.sess)
+      .sort((a, b) => b.created - a.created)
+      .slice(0, 50)
+      .map(r => ({ code: r.code, gid: String(r.sess.gid || '').replace(/[^a-z0-9]/g, '').slice(0, 16), host: r.names[0], since: r.created }));
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify({ now: Date.now(), rooms: list }));
+  }
   if (url === '/healthz') {
     res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
     return res.end('ok');
@@ -41,7 +51,7 @@ const tok = () => crypto.randomBytes(12).toString('hex');
 const clean = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 8);
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const makeRoom = code => {
-  const r = { code, names: ['', ''], tokens: [null, null], socks: [null, null], v: 0, sess: null, t: Date.now() };
+  const r = { code, names: ['', ''], tokens: [null, null], socks: [null, null], v: 0, sess: null, t: Date.now(), created: Date.now() };
   rooms.set(code, r);
   return r;
 };
@@ -82,6 +92,8 @@ wss.on('connection', ws => {
         if (!r) {
           if (!m.sess || ![0, 1].includes(m.seat) || code.length !== 4) return fail(ws, '部屋が見つかりません', true);
           r = makeRoom(code);
+          // 相手の名前も戻して、知らない人が空いた席に入れないようにする
+          if (Array.isArray(m.names)) r.names = [clean(m.names[0]), clean(m.names[1])];
         }
         let seat = r.tokens.indexOf(m.token);
         if (seat < 0) {
@@ -92,7 +104,7 @@ wss.on('connection', ws => {
         attach(ws, r, seat, m.name);
       } else {
         if (!r) return fail(ws, 'その部屋は見つかりません。コードを確かめてください');
-        if (r.tokens[1]) return fail(ws, 'この部屋はもう満員です');
+        if (r.tokens[1] || r.names[1]) return fail(ws, 'この部屋はもう満員です');
         r.tokens[1] = tok();
         attach(ws, r, 1, m.name);
       }
