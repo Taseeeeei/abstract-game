@@ -199,6 +199,18 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .promo button{position:relative;width:clamp(56px,17cqw,92px);aspect-ratio:.82;border-radius:12px;border:1px solid rgba(59,158,255,.6);background:#14245e;color:var(--ink);font-weight:800;font-size:13px;padding:0}
 .promo button .km{inset:8% 16% 30%}
 .promo button>span:last-child:not(.km):not(.cp){position:absolute;left:0;right:0;bottom:6%}
+/* 5五将棋・量子将棋 */
+.sg.n5{grid-template-rows:minmax(0,1fr) minmax(0,5fr) minmax(0,1fr)}
+.sb.n5{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr))}
+.sg.n5 .km{font-size:clamp(16px,8.4cqw,44px)}
+.sg.n5 .hp{flex:0 0 calc((100% - 20px)/5)}
+.qs .hand{overflow-x:auto;scrollbar-width:none}
+.km.qk i{font-style:normal;display:block;line-height:1}
+.km.qk .q2,.km.qk .qm{display:grid;justify-items:center;line-height:1.02}
+.km.qk .q2{font-size:.5em}
+.km.qk .qm{grid-template-columns:repeat(3,auto);column-gap:.06em;font-size:.32em}
+.km.qk b{font-weight:800}
+.hp.foe .km{filter:saturate(.75)}
 /* チェス */
 .chb{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:clamp(6px,2cqw,12px) solid #16224f;border-radius:10px;overflow:hidden}
 .chb .lt{background:#2f4796;cursor:pointer}
@@ -553,6 +565,73 @@ function sgLegal(s,o){return sgPseudo(s,o).filter(m=>{const R=sgApply(s,m,o);if(
   return true})}
 const sgKey=(b,hd,t)=>hkey(b.map(p=>p?p[0]+p[1]:'.'),t+'/'+[0,1].map(o=>SH_ORDER.map(x=>(hd[o]||{})[x]||0).join('')).join('/'));
 
+/* ---------- 5五将棋 ---------- */
+const MS=5,inM=(r,c)=>r>=0&&r<MS&&c>=0&&c<MS,MS_ORDER=['R','B','G','S','P'],MS_PRO=new Set(['R','B','S','P']);
+function msT(b,i){const p=b[i],o=p[0],t=p[1],r=i/MS|0,c=i%MS,f=o?-1:1,out=[];
+  for(const[dr,dc]of SG_STEP[t]||[]){const rr=r+dr*f,cc=c+dc*f;if(inM(rr,cc)){const j=rr*MS+cc;if(!b[j]||b[j][0]!==o)out.push(j)}}
+  for(const[dr,dc]of SG_SLIDE[t]||[]){let rr=r+dr*f,cc=c+dc*f;while(inM(rr,cc)){const j=rr*MS+cc;if(b[j]){if(b[j][0]!==o)out.push(j);break}out.push(j);rr+=dr*f;cc+=dc*f}}
+  return out}
+function msAtt(b,sq,by){if(sq<0)return false;for(let i=0;i<MS*MS;i++){const p=b[i];if(p&&p[0]===by&&msT(b,i).includes(sq))return true}return false}
+const msKing=(b,o)=>b.findIndex(p=>p&&p[0]===o&&p[1]==='K');
+const msZone=(o,r)=>o?r===MS-1:r===0;
+const msDead=(o,t,r)=>t==='P'&&r===(o?MS-1:0);
+function msPseudo(s,o){const b=s.b,M=[];
+  for(let i=0;i<MS*MS;i++){const p=b[i];if(!p||p[0]!==o)continue;const t=p[1],ri=i/MS|0;
+    for(const j of msT(b,i)){const rj=j/MS|0;if(!msDead(o,t,rj))M.push({f:i,t:j,pr:false});if(MS_PRO.has(t)&&(msZone(o,ri)||msZone(o,rj)))M.push({f:i,t:j,pr:true})}}
+  const hd=s.hd[o]||{};
+  for(const t of Object.keys(hd)){if(!hd[t])continue;
+    for(let j=0;j<MS*MS;j++){if(b[j]||msDead(o,t,j/MS|0))continue;
+      if(t==='P'){const cj=j%MS;let two=false;for(let r=0;r<MS;r++){const q=b[r*MS+cj];if(q&&q[0]===o&&q[1]==='P'){two=true;break}}if(two)continue}
+      M.push({d:t,t:j})}}
+  return M}
+function msAny(s,o){for(const m of msPseudo(s,o)){const R=sgApply(s,m,o);if(!msAtt(R.b,msKing(R.b,o),1-o))return true}return false}
+function msLegal(s,o){return msPseudo(s,o).filter(m=>{const R=sgApply(s,m,o);if(msAtt(R.b,msKing(R.b,o),1-o))return false;
+  if(m.d==='P'){const q=1-o,k=msKing(R.b,q);if(k>=0&&msAtt(R.b,k,o)&&!msAny(R,q))return false}return true})}
+const msKey=(b,hd,t)=>hkey(b.map(p=>p?p[0]+p[1]:'.'),t+'/'+[0,1].map(o=>MS_ORDER.map(x=>(hd[o]||{})[x]||0).join('')).join('/'));
+
+/* ---------- 量子将棋（将棋ったー） ---------- */
+const QT=['K','R','B','G','S','N','L','P'],QCAP=[1,1,1,2,2,2,2,9],QALL=255,QB=t=>1<<QT.indexOf(t),QK=1,QP=128;
+const QPROM=QB('R')|QB('B')|QB('S')|QB('N')|QB('L')|QB('P');
+const QCH=['','飛','角','金','銀','桂','香','歩'],QPCH={R:'龍',B:'馬',S:'全',N:'圭',L:'杏',P:'と'};
+const qPop=m=>{let n=0;for(;m;m&=m-1)n++;return n};
+function qFeas(masks){const own=QT.map(()=>[]);
+  const aug=(i,seen)=>{for(let t=0;t<8;t++){if(!(masks[i]>>t&1)||seen[t])continue;seen[t]=1;if(own[t].length<QCAP[t]){own[t].push(i);return true}
+      for(let k=0;k<own[t].length;k++){if(aug(own[t][k],seen)){own[t][k]=i;return true}}}return false};
+  const ord=masks.map((_,i)=>i).sort((a,b)=>qPop(masks[a])-qPop(masks[b]));
+  for(const i of ord){if(!masks[i]||!aug(i,[0,0,0,0,0,0,0,0]))return false}return true}
+function qCampOk(q,camp,over){const ms=[];q.forEach((P,id)=>{if(P.o===camp)ms.push(over&&id in over?over[id]:P.c)});return qFeas(ms)}
+function qConv(q){const out=q.map(P=>P.c);for(const camp of[0,1]){const ids=[];q.forEach((P,id)=>{if(P.o===camp)ids.push(id)});
+    for(const id of ids){let m=0;for(let t=0;t<8;t++){if(!(q[id].c>>t&1))continue;const ms=ids.map(j=>j===id?1<<t:q[j].c);if(qFeas(ms))m|=1<<t}out[id]=m}}
+  return out}
+const qOcc=s=>{const o=Array(81).fill(-1);s.q.forEach((P,id)=>{if(P.p>=0)o[P.p]=id});return o};
+const qDeadMask=(w,r)=>r===(w?8:0)?(QB('N')|QB('L')|QB('P')):r===(w?7:1)?QB('N'):0;
+function qTargets(s,occ,id){const P=s.q[id],w=P.w,r=P.p/9|0,c=P.p%9,f=w?-1:1,res=new Map();
+  for(let t=0;t<8;t++){if(!(P.c>>t&1))continue;const T=QT[t],mv=P.pr?'+'+T:T,add=j=>res.set(j,(res.get(j)||0)|1<<t);
+    for(const[dr,dc]of SG_STEP[mv]||[]){const rr=r+dr*f,cc=c+dc*f;if(in9(rr,cc)){const j=rr*9+cc,o=occ[j];if(o<0||s.q[o].w!==w)add(j)}}
+    for(const[dr,dc]of SG_SLIDE[mv]||[]){let rr=r+dr*f,cc=c+dc*f;while(in9(rr,cc)){const j=rr*9+cc,o=occ[j];if(o>=0){if(s.q[o].w!==w)add(j);break}add(j);rr+=dr*f;cc+=dc*f}}}
+  return res}
+function qMovesFor(s,id){const q=s.q,P=q[id],w=P.w,occ=qOcc(s),out=[];
+  if(P.p<0){for(let j=0;j<81;j++){if(occ[j]>=0)continue;const m=P.c&~qDeadMask(w,j/9|0);if(!m)continue;
+      if(P.c===QP){let two=false;for(let r=0;r<9;r++){const o=occ[r*9+j%9];if(o>=0&&q[o].w===w&&!q[o].pr&&q[o].c===QP){two=true;break}}if(two)continue}
+      if(m===P.c||qCampOk(q,P.o,{[id]:m}))out.push({id,to:j,drop:1,mask:m})}
+    return out}
+  const fr=P.p/9|0;
+  for(const[j,M]of qTargets(s,occ,id)){const rj=j/9|0,opts=[];
+    if(P.pr)opts.push([false,M]);else{opts.push([false,M&~qDeadMask(w,rj)]);if(sgZone(w,fr)||sgZone(w,rj))opts.push([true,M&QPROM])}
+    const k=occ[j];
+    for(const[pr,mm]of opts){const nc=P.c&mm;if(!nc)continue;const ov={[id]:nc};
+      if(k>=0&&q[k].c===QK){if(qCampOk(q,P.o,ov))out.push({id,to:j,pr,mask:nc,cap:k,win:1});continue}
+      if(k>=0){if(q[k].o===P.o){ov[k]=q[k].c&~QK;if(!qCampOk(q,P.o,ov))continue}else{if(!qCampOk(q,P.o,ov)||!qCampOk(q,q[k].o,{[k]:q[k].c&~QK}))continue}}
+      else if(!qCampOk(q,P.o,ov))continue;
+      out.push({id,to:j,pr,mask:nc,cap:k>=0?k:null})}}
+  return out}
+const qHasMove=(s,w)=>s.q.some((P,id)=>P.w===w&&qMovesFor(s,id).length);
+function qGlyph(P){const ks=[];for(let t=0;t<8;t++)if(P.c>>t&1)ks.push(t);
+  const ch=t=>t===0?(P.o?'王':'玉'):P.pr?QPCH[QT[t]]:QCH[t];
+  if(ks.length===8)return'<i class="q1">？</i>';if(ks.length===1)return`<i class="q1">${ch(ks[0])}</i>`;
+  return`<i class="${ks.length===2?'q2':'qm'}">${ks.map(t=>`<b>${ch(t)}</b>`).join('')}</i>`}
+const qKey=(s,t)=>hkey(s.q.map(P=>[P.w,P.p,P.pr,P.c].join('.')),t);
+
 /* ---------- コリドール（Gigamic） ---------- */
 const QC=['#3b9eff','#ff4d8d'];
 function qBlocked(s,r,c,dr,dc){const H=(a,b)=>a>=0&&a<8&&b>=0&&b<8&&s.h[a*8+b],V=(a,b)=>a>=0&&a<8&&b>=0&&b<8&&s.v[a*8+b];
@@ -611,6 +690,68 @@ shogi:{name:'将棋',sub:'持ち駒を打てる日本の将棋',ar:9/10.9,sided:
     let g='';for(let d=0;d<81;d++){const i=flip?80-d:d,p=s.b[i];g+=`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kq?' chk':''}" data-i="${i}">${p?pc(p,(i===s.sel?' sel':'')+(fr&&s.last&&s.last.length===1&&i===s.last[0]?' pop':'')):''}${tg.has(i)?'<span class="hint"></span>':''}</div>`}
     let pd='';if(s.pend){const p=s.b[s.pend.f];pd=`<div class="promo${p[0]!==bot?' top':''}"><p>成りますか？</p><div><button data-pro="1">${pc([p[0],'+'+p[1]])}<span>成る</span></button><button data-pro="0">${pc(p)}<span>成らない</span></button></div></div>`}
     return`<div class="sg">${hand(1-bot).replace('class="hand','class="hand top')}<div class="sb">${g}${pd}</div>${hand(bot)}</div>`}},
+minishogi:{name:'5五将棋',sub:'5×5の小さな将棋',ar:5/7.3,sided:2,side:['▲','△'],resign:1,
+  tok:g=>`<span class="tk koma${g?' up':''}">${g?'王':'玉'}</span>`,
+  rules:['5×5の盤で、玉・飛・角・金・銀・歩を1枚ずつ使います。先手（▲・手前）から指します。','駒の動きは本将棋と同じです。成れるのは敵陣のいちばん奥の1段だけで、そこに入るとき・出るとき・その中で動くときに成れます。行き所のなくなる歩は必ず成ります。','取った駒は持ち駒として打てます。二歩、打ち歩詰め、行き所のない歩を打つ、王手の放置は指せないようになっています。','相手の玉を詰ませたら勝ち（指せる手がなくなった方の負け）。','同じ局面が4回現れたら、引き分けではなく先手の負けです。ただし連続王手による千日手は、王手をかけ続けた側の負け。','「投了」で負けを認めることもできます。'],
+  init(){const b=Array(25).fill(null);['K','G','S','B','R'].forEach((t,c)=>b[20+c]=[0,t]);b[15]=[0,'P'];['R','B','S','G','K'].forEach((t,c)=>b[c]=[1,t]);b[9]=[1,'P'];
+    const hd=[{},{}];return{b,hd,turn:0,sel:null,dsel:null,pend:null,pos:[{k:msKey(b,hd,0),c:0,by:-1}]}},
+  tap(s,ev){
+    const pr=ev.target.closest('[data-pro]');if(pr&&s.pend){const m=Object.assign({},s.pend,{pr:pr.dataset.pro==='1'});s.pend=null;return this.make(s,m)}
+    if(s.pend)return 0;const o=s.turn,h=ev.target.closest('[data-hand]');
+    if(h){const[ho,ht]=h.dataset.hand.split(':');if(+ho!==o||!s.hd[o][ht])return 0;s.dsel=s.dsel===ht?null:ht;s.sel=null;return 1}
+    const i=idx(ev);if(i<0)return 0;const L=msLegal(s,o);
+    if(s.dsel){const m=L.find(m=>m.d===s.dsel&&m.t===i);if(m)return this.make(s,m)}
+    if(s.sel!=null){const ms=L.filter(m=>m.f===s.sel&&m.t===i);if(ms.length===1)return this.make(s,ms[0]);if(ms.length===2){s.pend={f:s.sel,t:i};return 1}}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m.f===i)){s.sel=i;s.dsel=null;return 1}
+    if(s.sel!=null||s.dsel){s.sel=null;s.dsel=null;return 1}return 0},
+  make(s,m){const o=s.turn,q=1-o,R=sgApply(s,m,o);s.b=R.b;s.hd=R.hd;s.last=m.d?[m.t]:[m.f,m.t];s.mv=m.d?null:[[m.f,m.t]];s.sel=null;s.dsel=null;s.pend=null;s.turn=q;s.msg='';
+    const chk=msAtt(s.b,msKing(s.b,q),o),k=msKey(s.b,s.hd,q);s.pos=s.pos||[];s.pos.push({k,c:chk?1:0,by:o});
+    if(!msAny(s,q)){s.over={w:o};s.msg=chk?'詰み':'指せる手がありません';return 2}
+    const occ=[];s.pos.forEach((x,j)=>{if(x.k===k)occ.push(j)});
+    if(occ.length>=4){const seg=s.pos.slice(occ[0]+1);
+      for(const side of[0,1]){const mv=seg.filter(x=>x.by===side);if(mv.length&&mv.every(x=>x.c)){s.over={w:1-side};s.msg=`連続王手の千日手（{${side}}の反則負け）`;return 2}}
+      s.over={w:1};s.msg='千日手（5五将棋では先手の負け）';return 2}
+    if(chk)s.msg=`{${q}}に王手`;return 2},
+  view(s,fr,flip){const o=s.turn,bot=flip?1:0,L=s.over||s.pend?[]:msLegal(s,o);
+    const tg=new Set(L.filter(m=>s.dsel?m.d===s.dsel:(s.sel!=null&&m.f===s.sel)).map(m=>m.t));
+    const kq=s.over?-1:msKing(s.b,o),chk=kq>=0&&msAtt(s.b,kq,1-o);
+    const pc=(p,x)=>`<span class="km${p[0]!==bot?' up':''}${p[1][0]==='+'?' pr':''}${x||''}">${p[1]==='K'?(p[0]?'王':'玉'):SKJ[p[1]]}</span>`;
+    const hand=w=>`<div class="hand${w===bot?' me':''}">${MS_ORDER.map(t=>{const n=(s.hd[w]||{})[t]||0;return n?`<button class="hp${s.dsel===t&&o===w?' sel':''}" data-hand="${w}:${t}" aria-label="持ち駒 ${SKJ[t]} ${n}枚">${pc([w,t])}${n>1?`<b>${n}</b>`:''}</button>`:''}).join('')}</div>`;
+    let g='';for(let d=0;d<25;d++){const i=flip?24-d:d,p=s.b[i];g+=`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kq?' chk':''}" data-i="${i}">${p?pc(p,(i===s.sel?' sel':'')+(fr&&s.last&&s.last.length===1&&i===s.last[0]?' pop':'')):''}${tg.has(i)?'<span class="hint"></span>':''}</div>`}
+    let pd='';if(s.pend){const p=s.b[s.pend.f];pd=`<div class="promo${p[0]!==bot?' top':''}"><p>成りますか？</p><div><button data-pro="1">${pc([p[0],'+'+p[1]])}<span>成る</span></button><button data-pro="0">${pc(p)}<span>成らない</span></button></div></div>`}
+    return`<div class="sg n5">${hand(1-bot).replace('class="hand','class="hand top')}<div class="sb n5">${g}${pd}</div>${hand(bot)}</div>`}},
+qshogi:{name:'量子将棋',sub:'駒の正体が動きで決まる将棋',ar:9/10.9,sided:2,side:['▲','△'],resign:1,
+  tok:g=>`<span class="tk koma${g?' up':''}">？</span>`,
+  rules:['盤と駒の並べ方は本将棋と同じですが、どの駒も最初は「玉・飛・角・金・銀・桂・香・歩」のどれでもあり得る量子駒です（？と表示）。','駒は、まだあり得る駒種のどれかの動きで動かせます。動かすたびに、その動きができない駒種の可能性が消えて正体が絞られていきます。','各陣営の20枚は、全体として本将棋と同じ枚数（玉1・飛1・角1・金2・銀2・桂2・香2・歩9）になるように絞られます。ほかの駒が確定すると、まだ動いていない駒の正体が決まることもあります。','敵陣に入るとき・出るとき・中で動くときに成れます。成ると金・玉の可能性が消えます。奥の1段に成らずに入ると桂・香・歩、2段目では桂の可能性が消えます。','取られた駒は玉の可能性が消え、取った側の持ち駒になります（あり得る駒種はそのまま）。打つときも行き所のない駒種の可能性は消えます。','どの駒種もあり得なくなる手は指せません。','王手の放置は反則ではありません。王に確定した駒を取ったら勝ち。','二歩は、歩に確定した駒がある筋に、歩に確定した駒を打つことだけが禁止です。','持ち駒は1枚ずつ表示し、選んだ駒のあり得る駒種は画面下に出ます。','このアプリの補足：同じ局面が4回現れたら引き分け。指せる手がなくなった方は負け。','将棋ったーの「量子将棋」のルールに基づいています。'],
+  init(){const q=[],back=['L','N','S','G','K','G','S','N','L'],put=(o,p)=>q.push({o,w:o,p,pr:0,c:QALL});
+    for(let c=0;c<9;c++){put(1,c);put(0,72+c);put(1,18+c);put(0,54+c)}put(1,10);put(1,16);put(0,64);put(0,70);
+    const s={q,turn:0,sel:null,pend:null,rep:{}};s.rep[qKey(s,0)]=1;return s},
+  tap(s,ev){const o=s.turn;
+    const pr=ev.target.closest('[data-pro]');if(pr&&s.pend){const m=s.pend.opts.find(x=>x.pr===(pr.dataset.pro==='1'));s.pend=null;return m?this.make(s,m):1}
+    if(s.pend)return 0;
+    const h=ev.target.closest('[data-qid]');if(h){const id=+h.dataset.qid;if(s.q[id].w!==o)return 0;if(s.sel===id){s.sel=null;s.msg='';return 1}s.sel=id;s.msg=this.desc(s.q[id]);return 1}
+    const i=idx(ev);if(i<0)return 0;const occ=qOcc(s);
+    if(s.sel!=null){const ms=qMovesFor(s,s.sel).filter(m=>m.to===i);if(ms.length===1)return this.make(s,ms[0]);if(ms.length===2){s.pend={to:i,opts:ms};return 1}}
+    const id=occ[i];if(id>=0&&s.q[id].w===o){s.sel=id;s.msg=this.desc(s.q[id]);return 1}
+    if(s.sel!=null){s.sel=null;s.msg='';return 1}return 0},
+  desc(P){const ks=[];for(let t=0;t<8;t++)if(P.c>>t&1)ks.push(t===0?(P.o?'王':'玉'):P.pr?QPCH[QT[t]]:QCH[t]);return ks.length===8?'選んだ駒：まだ全駒種の可能性があります':`選んだ駒の可能性：${ks.join('・')}`},
+  make(s,m){const q=s.q,P=q[m.id],w=P.w,from=P.p;s.msg='';
+    P.c=m.mask;if(m.pr)P.pr=1;
+    if(m.cap!=null){const K=q[m.cap];K.w=w;K.p=-1;K.pr=0;if(m.win){K.c=QK;s.over={w}}else K.c&=~QK}
+    P.p=m.to;s.last=m.drop?[m.to]:[from,m.to];s.mv=m.drop?null:[[from,m.to]];s.sel=null;s.pend=null;
+    const cv=qConv(q);q.forEach((x,i)=>x.c=cv[i]);
+    if(s.over){s.msg=`{${w}}が玉（王）を取りました`;return 2}
+    s.turn=1-w;s.rep=s.rep||{};const k=qKey(s,s.turn);s.rep[k]=(s.rep[k]||0)+1;
+    if(!qHasMove(s,s.turn)){s.over={w};s.msg='指せる手がありません';return 2}
+    if(s.rep[k]>=4){s.over={w:-1};s.msg='同じ局面が4回現れました（千日手）'}
+    return 2},
+  view(s,fr,flip){const bot=flip?1:0,occ=qOcc(s),tg=new Set(!s.over&&!s.pend&&s.sel!=null?qMovesFor(s,s.sel).map(m=>m.to):[]);
+    const pc=(P,x)=>`<span class="km qk${P.w!==bot?' up':''}${P.pr?' pr':''}${x||''}">${qGlyph(P)}</span>`;
+    const hand=w=>`<div class="hand${w===bot?' me':''}">${s.q.map((P,id)=>P.w===w&&P.p<0?`<button class="hp${s.sel===id?' sel':''}${P.o!==w?' foe':''}" data-qid="${id}" aria-label="持ち駒">${pc(P)}</button>`:'').join('')}</div>`;
+    let g='';for(let d=0;d<81;d++){const i=flip?80-d:d,id=occ[i];g+=`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${id>=0?pc(s.q[id],(id===s.sel?' sel':'')+(fr&&s.last&&s.last.length===1&&i===s.last[0]?' pop':'')):''}${tg.has(i)?'<span class="hint"></span>':''}</div>`}
+    let pd='';if(s.pend){const P=s.q[s.pend.opts[0].id],a=Object.assign({},P,{pr:1,c:P.c&QPROM}),b=Object.assign({},P,{c:P.c&~qDeadMask(P.w,s.pend.to/9|0)});
+      pd=`<div class="promo${P.w!==bot?' top':''}"><p>成りますか？</p><div><button data-pro="1">${pc(a)}<span>成る</span></button><button data-pro="0">${pc(b)}<span>成らない</span></button></div></div>`}
+    return`<div class="sg qs">${hand(1-bot).replace('class="hand','class="hand top')}<div class="sb">${g}${pd}</div>${hand(bot)}</div>`}},
 chess:{name:'チェス',sub:'キングをチェックメイト',ar:1,sided:2,side:['白','黒'],resign:1,
   tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
   rules:['白が先手。駒の動きは国際チェス連盟（FIDE）のルールどおりです。','キャスリング、アンパッサン、プロモーション（クイーン・ルーク・ビショップ・ナイトから選ぶ）ができます。','自分のキングがチェックされたままになる手は指せません。','チェックメイトで勝ち。チェックされていないのに指せる手がない（ステイルメイト）ときは引き分け。','自動で引き分け：同じ局面が5回、双方75手ずつポーンの移動も駒取りもない、どちらもチェックメイトできない駒しか残っていない。','申請で引き分け：同じ局面が3回目になったとき、または双方50手ずつポーンの移動も駒取りもないとき、手番の人が「引き分けを申請」を押せます。','「投了」で負けを認めることもできます。'],
@@ -783,7 +924,7 @@ quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/11.4,sid
     const bot=flip?1:0,stock=(w,top)=>{const on=!s.over&&w===o&&s.w[w]>0,dr=on&&s.mode!=='move';return`<div class="qstock${top?' top':''}${on?' on':''}"><span class="qcnt"><b>${s.w[w]}</b>枚</span><span class="qtok h${dr&&s.mode==='h'?' drag':''}" data-qs="${w}:h" aria-label="横の壁"><i></i></span><span class="qtok v${dr&&s.mode==='v'?' drag':''}" data-qs="${w}:v" aria-label="縦の壁"><i></i></span><small>${on?'壁をドラッグして置く':s.w[w]?'':'壁はもうありません'}</small></div>`};
     return`<div class="qd">${stock(1-bot,1)}<svg viewBox="0 0 9 9">${g}</svg>${stock(bot,0)}</div>`}},
 };
-const ORDER=['shogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','checkers','hasami','quoridor'].filter(k=>GM[k]);
+const ORDER=['shogi','minishogi','qshogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','checkers','hasami','quoridor'].filter(k=>GM[k]);
 
 const pvLines=(n,m,cw,ch,ox,oy,col,w)=>{let o=`<g stroke="${col}" stroke-width="${w}">`;for(let c=0;c<=n;c++)o+=`<path d="M${ox+c*cw} ${oy}V${oy+m*ch}"/>`;for(let r=0;r<=m;r++)o+=`<path d="M${ox} ${oy+r*ch}H${ox+n*cw}"/>`;return o+'</g>'};
 const pvDisc=(x,y,r,f)=>`<ellipse cx="${x+.8}" cy="${y+2}" rx="${r}" ry="${r*.9}" fill="rgba(0,0,0,.45)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${f})"/>`;
@@ -793,6 +934,10 @@ const pent=(x,y,s,up)=>pvKoma(x,y,s,'',up);
 const PV={
 shogi(){let o='<rect width="120" height="80" fill="url(#pvWood)"/>'+pvLines(9,6,13.3,13.3,0,0,'#5e3c14',.5);
   [[0,0,'香',1],[1,0,'桂',1],[3,0,'金',1],[4,0,'王',1],[6,1,'角',1],[2,2,'歩',1],[5,2,'歩',1],[7,2,'歩',1],[3,3,'歩',0],[6,3,'と',0,1],[1,4,'飛',0],[4,5,'玉',0],[2,5,'銀',0],[8,4,'歩',0]].forEach(([c,r,t,up,red])=>o+=pvKoma(c*13.3+6.6,r*13.3+6.6,5.6,t,up,red));return o},
+minishogi(){let o='<rect width="120" height="80" fill="#2a1a0e"/><rect x="20" y="0" width="80" height="80" fill="url(#pvWood)"/>'+pvLines(5,5,16,16,20,0,'#5e3c14',.6);
+  [[0,0,'飛',1],[1,0,'角',1],[3,0,'金',1],[4,0,'王',1],[4,1,'歩',1],[2,2,'銀',1],[0,3,'歩',0],[0,4,'玉',0],[1,4,'金',0],[2,3,'銀',0],[3,4,'角',0],[4,3,'飛',0]].forEach(([c,r,t,up])=>o+=pvKoma(28+c*16,8+r*16,6.6,t,up));return o},
+qshogi(){let o='<rect width="120" height="80" fill="url(#pvWood)"/>'+pvLines(9,6,13.3,13.3,0,0,'#5e3c14',.5);
+  [[0,0,'？',1],[1,0,'？',1],[2,0,'？',1],[4,0,'？',1],[6,1,'？',1],[2,2,'？',1],[5,2,'香',1],[7,2,'？',1],[3,3,'？',0],[6,3,'飛',0],[1,4,'？',0],[4,5,'？',0],[2,5,'金',0],[8,4,'？',0],[5,5,'？',0]].forEach(([c,r,t,up])=>o+=pvKoma(c*13.3+6.6,r*13.3+6.6,5.6,t,up,t==='飛'));return o},
 chess(){let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#3a5aa8':'#b9c8ea'}"/>`;
   [[0,0,'♜',1],[2,0,'♚',1],[3,1,'♟',1],[4,0,'♛',1],[1,1,'♟',1],[5,1,'♝',1],[2,2,'♞',0],[3,2,'♟',0],[1,3,'♙',0],[4,3,'♔',0],[5,2,'♙',0],[0,3,'♖',0]].forEach(([c,r,t,b])=>{const g=b?t:'♚♛♜♝♞♟'['♔♕♖♗♘♙'.indexOf(t)]||t;
     o+=`<text x="${c*20+11}" y="${r*20+18}" font-size="19" text-anchor="middle" fill="rgba(0,0,0,.45)" font-family="Noto Sans Symbols 2,Segoe UI Symbol,DejaVu Sans,sans-serif">${g}</text><text x="${c*20+10}" y="${r*20+16.5}" font-size="19" text-anchor="middle" fill="${b?'#14161d':'#f7f7f2'}" stroke="${b?'#5a6275':'#8a8f9c'}" stroke-width=".5" font-family="Noto Sans Symbols 2,Segoe UI Symbol,DejaVu Sans,sans-serif">${g}</text>`});return o},
