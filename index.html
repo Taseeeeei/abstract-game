@@ -254,6 +254,12 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .room small{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .room .go2{background:var(--acc);color:#021029;border-radius:99px;padding:6px 14px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 0 12px rgba(59,158,255,.5)}
 .empty{border:1px dashed rgba(59,158,255,.35);border-radius:14px;padding:16px;color:var(--mute);font-size:14px;margin:0}
+.rpbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.rpbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rpbar .btn svg{fill:currentColor;stroke:none}
+.rpbar .ib:disabled{opacity:.3}
+.rpk{min-width:84px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute)}
+.grow small.when{color:#8fb4ff}
 @keyframes sp{to{transform:rotate(1turn)}}
 /* ---------- ホーム（選択画面） ---------- */
 #home{padding:0;overflow:hidden;display:flex;flex-direction:column}
@@ -332,7 +338,7 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
 @media(max-width:380px){.seg button{gap:6px;font-size:13px}.seg button svg{width:20px;height:20px}}
 @media(max-width:440px){.pl{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:8px 16px}.pl small{font-size:12px}.pl input{padding:2px 0;font-size:19px}}
 /* 向かい合わせモード：奥の人の駒と表示を奥向きに */
-.face .cp.up{rotate:180deg}
+.face .cp.up{rotate:180deg;inset:-4.3% 0 4.3% 0}
 .face .pc.up{rotate:180deg}
 .face .mc .pt.tp b{rotate:180deg}
 .face .db text.p1{rotate:180deg;transform-box:fill-box;transform-origin:center}
@@ -392,6 +398,8 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
     <section id="tMatch" class="tab" hidden>
       <h2 class="sh first">つづきから</h2>
       <div id="resumeList" class="glist"></div>
+      <h2 class="sh">対局の記録 <small id="recN"></small></h2>
+      <div id="recList" class="glist"></div>
       <h2 class="sh">参加を待っている部屋 <small id="lobbyN2"></small></h2>
       <div id="lobbyList2" class="rooms"></div>
       <p class="foot">オンラインの部屋に参加すると、ホームで入れた「あなたの名前」で表示されます。</p>
@@ -428,6 +436,14 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
     <button id="undo" class="btn"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>元に戻す</button>
     <button id="resign" class="btn" hidden>投了</button>
     <button id="claim" class="btn pri" hidden></button>
+    <div id="rpbar" class="rpbar" hidden>
+      <button class="ib" data-rp="first" aria-label="最初へ"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
+      <button class="ib" data-rp="prev" aria-label="1手戻る"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+      <button class="btn pri" data-rp="play" id="rpPlay"></button>
+      <button class="ib" data-rp="next" aria-label="1手進む"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button class="ib" data-rp="last" aria-label="最後へ"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button>
+      <span id="rpk" class="rpk"></span>
+    </div>
     <button id="restart" class="btn"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span id="rsL">最初から</span></button>
   </div>
 </main>
@@ -446,8 +462,9 @@ let cur=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({settings,tally,games}))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let net=null;
-const app=()=>net?net.sess:games[cur];
-const nm=g=>{const A=app(),p=g^(A&&A.swap?1:0);return net?(net.names[p]||'（参加待ち）'):(settings.names[p]||('P'+(g+1)))};
+let rp=null;
+const app=()=>rp?rp.A:net?net.sess:games[cur];
+const nm=g=>{if(rp)return rp.rec.names[g]||'';const A=app(),p=g^(A&&A.swap?1:0);return net?(net.names[p]||'（参加待ち）'):(settings.names[p]||('P'+(g+1)))};
 const myG=()=>net.seat^(net.sess.swap?1:0);
 const idx=ev=>{const t=ev.target.closest('[data-i]');return t?+t.dataset.i:-1};
 const D4=[[0,1],[0,-1],[1,0],[-1,0]];
@@ -811,12 +828,12 @@ function renderHome(){
 }
 function show(v){$('home').hidden=v!=='home';$('game').hidden=v!=='game';document.body.classList.toggle('face',settings.face&&!net)}
 function fresh(id,swap,rs){return{gid:id,s:GM[id].init(),hist:[],swap:!!swap,recorded:false,rs:rs||[0,0,0]}}
-function newSession(id,swap){if(net){net.sess=fresh(id,swap,net.sess&&net.sess.gid===id?net.sess.rs:null);push()}else games[id]=fresh(id,swap)}
+function newSession(id,swap){if(net){net.sess=fresh(id,swap,net.sess&&net.sess.gid===id?net.sess.rs:null);net.rec=[];net.recId=null;push()}else games[id]=fresh(id,swap)}
 function openGame(id){cur=id;if(!games[id]||games[id].s.over)newSession(id,games[id]?!games[id].swap:false);show('game');renderGame(false);save()}
 function renderGame(fr){
   const A=app();if(!A)return;cur=A.gid||cur;
   const G=GM[cur],s=A.s,me=net?myG():-1,waiting=net&&!net.names[1-net.seat];
-  $('gt').innerHTML=`${G.name}${net?`<small>部屋 ${esc(net.code)}</small>`:''}`;
+  $('gt').innerHTML=`${G.name}${rp?`<small>${fmtAt(rp.rec.at)} の対局</small>`:net?`<small>部屋 ${esc(net.code)}</small>`:''}`;
   $('game').classList.toggle('me1',me===1);
   $('inv').hidden=!net;$('faceT').hidden=!!net;
   const bd=$('board');bd.style.setProperty('--ar',G.ar);bd.classList.toggle('flipb',me===1&&G.sided===1);bd.classList.toggle('wait',!!net&&(me!==s.turn||waiting));bd.innerHTML=G.view(s,fr,me===1&&G.sided===2);
@@ -841,6 +858,9 @@ function renderGame(fr){
   $('claim').hidden=!cl;if(cl)$('claim').textContent=cl.label;
   $('resign').hidden=!G.resign||!!s.over||!!waiting;
   $('faceT').setAttribute('aria-pressed',settings.face);
+  $('rpbar').hidden=!rp;['undo','restart'].forEach(id=>$(id).hidden=!!rp);if(rp){$('resign').hidden=true;$('claim').hidden=true;
+    const n=rp.rec.frames.length-1;$('rpk').textContent=`${rp.k} / ${n}手`;$('rpPlay').innerHTML=rp.timer?RP_PAUSE:RP_PLAY;
+    $('rpbar').querySelectorAll('[data-rp]').forEach(b=>{const d=b.dataset.rp;b.disabled=(d==='first'||d==='prev')?rp.k===0:(d==='next'||d==='last')?rp.k===n:false})}
 }
 const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 function animMoves(G,s,bd,flip){
@@ -860,9 +880,22 @@ function showResult(){const A=app(),s=A.s,G=GM[cur],w=s.over.w,sc=G.score?G.scor
   const pn=k=>esc(net?(net.names[k]||'相手'):settings.names[k]);const t=net?(A.rs||[0,0,0]):(tally[cur]||[0,0,0]);
   const head=w<0?'引き分け':net?((w^(A.swap?1:0))===net.seat?'あなたの勝ち！':`${esc(nm(w))}の勝ち`):esc(nm(w))+'の勝ち！';
   dlg(`<h3>${head}</h3>${sc?`<p class="big">${esc(nm(0))} ${sc[0]} – ${sc[1]} ${esc(nm(1))}</p>`:''}${s.msg?`<p>${esc(s.msg).replace(/\{(\d)\}/g,(_,g)=>esc(nm(+g)))}</p>`:''}<p>${net?'この部屋':G.name}の通算：${pn(0)} ${t[0]}勝、${pn(1)} ${t[1]}勝${t[2]?`、引き分け ${t[2]}`:''}</p><div class="row"><button class="btn pri" data-act="again">先手を交代してもう一回</button>${net?'<button class="btn" data-act="pick">ゲームを変える</button>':''}<button class="btn" data-act="close">盤面を見る</button><button class="btn" data-act="home">${net?'退出する':'ゲーム一覧へ'}</button></div>`,'result')}
-function afterMove(){const A=app();if(A.s.over&&!A.recorded){record(1);A.recorded=true;setTimeout(()=>{if(app()&&app().s.over&&!$('game').hidden&&$('dlg').hidden)showResult()},800)}}
+const RECK='bgbox-records',STRIP=['sel','dsel','pend','ghost','reps','rk','pos','rep','prog'];
+let records=[];try{records=JSON.parse(localStorage.getItem(RECK)||'[]')||[]}catch(e){}
+const frameStr=st=>{const o=typeof st==='string'?JSON.parse(st):JSON.parse(JSON.stringify(st));for(const k of STRIP)delete o[k];if(o.mode)o.mode='move';return JSON.stringify(o)};
+function saveRecords(){for(;;){try{localStorage.setItem(RECK,JSON.stringify(records));return}catch(e){if(records.length<=1)return;records.pop()}}}
+function addRecord(frames){const A=app(),s=A.s,G=GM[cur];if(!s.over)return null;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const uniq=[];for(const f of frames){const x=frameStr(f);if(uniq[uniq.length-1]!==x)uniq.push(x)}
+  records.unshift({id,gid:cur,at:Date.now(),names:[nm(0),nm(1)],w:s.over.w,msg:s.msg?s.msg.replace(/\{(\d)\}/g,(_,g)=>nm(+g)):'',online:!!net,frames:uniq.map(x=>JSON.parse(x))});
+  if(records.length>40)records.length=40;saveRecords();return id}
+function dropRecord(id){const i=records.findIndex(r=>r.id===id);if(i>=0){records.splice(i,1);saveRecords()}}
+function trackRec(st){if(!net)return;const x=frameStr(st),r=net.rec||(net.rec=[]);if(r[r.length-1]===x)return;if(r.length>1&&r[r.length-2]===x){r.pop();return}r.push(x)}
+const pad=n=>String(n).padStart(2,'0');
+const fmtAt=t=>{const d=new Date(t);return`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function afterMove(){const A=app();if(A.s.over&&!A.recorded){record(1);A.recorded=true;{const id=addRecord(net?(net.rec||[]).concat([JSON.stringify(A.s)]):A.hist.concat([JSON.stringify(A.s)]));if(net)net.recId=id;else A.recId=id}setTimeout(()=>{if(app()&&app().s.over&&!$('game').hidden&&$('dlg').hidden)showResult()},800)}}
 
-$('board').addEventListener('click',ev=>{
+$('board').addEventListener('click',ev=>{if(rp)return;
   const A=app();if(!A||A.s.over)return;
   if(net){if(!net.names[1-net.seat]||!net.conn)return;if(myG()!==A.s.turn){$('note').textContent='相手の番です。少し待ってね';return}}
   const before=JSON.stringify(A.s),r=GM[cur].tap(A.s,ev);if(!r)return;
@@ -873,7 +906,7 @@ $('board').addEventListener('click',ev=>{
   save();
 });
 let dragBefore=null;
-$('board').addEventListener('pointerdown',ev=>{const A=app(),G=GM[cur];if(!A||A.s.over||!G||!G.drag)return;
+$('board').addEventListener('pointerdown',ev=>{if(rp)return;const A=app(),G=GM[cur];if(!A||A.s.over||!G||!G.drag)return;
   if(net&&(!net.names[1-net.seat]||!net.conn||myG()!==A.s.turn))return;
   const before=JSON.stringify(A.s);if(!G.drag('down',A.s,ev,$('board')))return;ev.preventDefault();dragBefore=before;
   try{$('board').setPointerCapture(ev.pointerId)}catch(e){}renderGame(false)});
@@ -882,13 +915,13 @@ const endDrag=ev=>{if(dragBefore==null)return;const A=app(),before=dragBefore;dr
   const r=GM[cur].drag(ev.type==='pointerup'?'up':'cancel',A.s,ev,$('board'));
   if(r===2){A.hist.push(before);afterMove();renderGame(true);if(net)push();save()}else renderGame(false)};
 $('board').addEventListener('pointerup',endDrag);$('board').addEventListener('pointercancel',endDrag);
-$('undo').addEventListener('click',()=>{if(!canUndo())return;const A=app();if(A.s.over&&A.recorded){record(-1);A.recorded=false}A.s=JSON.parse(A.hist.pop());renderGame(false);if(net)push();save()});
+$('undo').addEventListener('click',()=>{if(rp||!canUndo())return;const A=app();if(A.s.over&&A.recorded){record(-1);A.recorded=false;const rid=net?net.recId:A.recId;if(rid){dropRecord(rid);if(net)net.recId=null;else A.recId=null}}A.s=JSON.parse(A.hist.pop());renderGame(false);if(net)push();save()});
 $('restart').addEventListener('click',()=>{if(app().s.over){newSession(cur,!app().swap);renderGame(false);save()}else dlg(`<h3>最初からやり直す？</h3><p>いまの対局は消えます。${net?'相手の画面もやり直しになります。':''}</p><div class="row"><button class="btn pri" data-act="reset">やり直す</button><button class="btn" data-act="close">やめる</button></div>`)});
 function endBy(over,msg){const A=app();A.hist.push(JSON.stringify(A.s));A.s.over=over;A.s.msg=msg;A.s.sel=null;A.s.pend=null;afterMove();renderGame(false);if(net)push();save()}
 $('claim').addEventListener('click',()=>{const A=app(),G=GM[cur];if(!A||A.s.over||!G.claim)return;if(net&&myG()!==A.s.turn)return;const cl=G.claim(A.s);if(cl)endBy({w:cl.w},cl.msg)});
 $('resign').addEventListener('click',()=>{const A=app();if(!A||A.s.over)return;const who=net?myG():A.s.turn;dlg(`<h3>投了しますか？</h3><p>${esc(nm(who))}の負けになります。</p><div class="row"><button class="btn pri" data-act="resign">投了する</button><button class="btn" data-act="close">やめる</button></div>`)});
 $('rulesB').addEventListener('click',()=>{const G=GM[cur];dlg(`<h3>${G.name}のルール</h3><ul>${G.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn pri" data-act="close">とじる</button></div>`)});
-$('back').addEventListener('click',()=>{if(net)dlg('<h3>部屋から退出する？</h3><p>同じコードで、あとから戻ることはできません。</p><div class="row"><button class="btn pri" data-act="leave">退出する</button><button class="btn" data-act="close">やめる</button></div>');else{cur=null;renderHome();show('home');save()}});
+$('back').addEventListener('click',()=>{if(rp){rpStop();rp=null;cur=null;renderHome();show('home');setTab('match');return}if(net)dlg('<h3>部屋から退出する？</h3><p>同じコードで、あとから戻ることはできません。</p><div class="row"><button class="btn pri" data-act="leave">退出する</button><button class="btn" data-act="close">やめる</button></div>');else{cur=null;renderHome();show('home');save()}});
 $('inv').addEventListener('click',invite);
 const toggleFace=()=>{settings.face=!settings.face;document.body.classList.toggle('face',settings.face&&!net);$('faceBtn').setAttribute('aria-pressed',settings.face);$('faceT').setAttribute('aria-pressed',settings.face);save()};
 $('faceBtn').addEventListener('click',toggleFace);
@@ -907,8 +940,9 @@ $('dlg').addEventListener('click',ev=>{
   closeDlg();
   if(a==='again'){newSession(cur,!app().swap);renderGame(false);save()}
   else if(a==='reset'){newSession(cur,app().swap);renderGame(false);save()}
-  else if(a.startsWith('g:')){const id=a.slice(2);if(GM[id]){net.sess=fresh(id,false,null);cur=id;push();renderGame(false)}}
+  else if(a.startsWith('g:')){const id=a.slice(2);if(GM[id]){net.sess=fresh(id,false,null);net.rec=[];net.recId=null;cur=id;push();renderGame(false)}}
   else if(a==='leave')leave();
+  else if(a.startsWith('recdel:')){dropRecord(a.slice(7));renderTabs()}
   else if(a==='rkreset'){for(const k of Object.keys(tally))delete tally[k];save();renderHome()}
   else if(a==='resign'){const A=app();if(A&&!A.s.over){const who=net?myG():A.s.turn;endBy({w:1-who},`{${who}}が投了しました`)}}
   else if(a==='home'){if(net)leave();else{cur=null;renderHome();show('home');save()}}
@@ -953,7 +987,7 @@ function rejoin(){const N=net;if(!N)return;dial({t:'join',code:N.code,token:N.to
 function onMsg(m){
   const N=net;
   if(m.t==='joined'){
-    N.first=false;N.code=m.code;N.seat=m.seat;N.token=m.token;N.v=m.v;if(m.sess)N.sess=m.sess;cur=N.sess.gid;
+    N.first=false;N.code=m.code;N.seat=m.seat;N.token=m.token;N.v=m.v;if(m.sess)N.sess=m.sess;cur=N.sess.gid;if(!N.rec||!N.rec.length)trackRec(N.sess.s);
     try{localStorage.setItem(ROOMK,JSON.stringify({code:N.code,token:N.token,seat:N.seat}))}catch(e){}
     if(dlgKind==='busy')closeDlg();show('game');renderGame(false);
   }else if(m.t==='room'){
@@ -961,7 +995,11 @@ function onMsg(m){
     if(!N.names[1-N.seat]&&dlgKind!=='invite'&&$('dlg').hidden)invite();
     if(!had&&N.names[1-N.seat]&&dlgKind==='invite')closeDlg();
   }else if(m.t==='state'){
-    const was=N.sess&&N.sess.s.over;N.v=m.v;N.sess=m.sess;cur=N.sess.gid;renderGame(true);
+    const was=N.sess&&N.sess.s.over,newGame=!N.sess||N.sess.gid!==m.sess.gid||(!m.sess.hist.length&&!m.sess.s.over);
+    if(newGame){N.rec=[];N.recId=null}N.v=m.v;N.sess=m.sess;cur=N.sess.gid;trackRec(N.sess.s);
+    if(N.sess.s.over&&!was){N.recId=addRecord(N.rec)}
+    if(was&&!N.sess.s.over&&N.recId&&!newGame){dropRecord(N.recId);N.recId=null}
+    renderGame(true);
     if(N.sess.s.over&&!was)setTimeout(()=>{if(net===N&&N.sess.s.over&&$('dlg').hidden)showResult()},800);
     else if(!N.sess.s.over&&dlgKind==='result')closeDlg();
   }else if(m.t==='error'){
@@ -969,7 +1007,7 @@ function onMsg(m){
     dlg(`<h3>うまくいきませんでした</h3><p>${esc(m.msg||'')}</p><div class="row"><button class="btn pri" data-act="close">とじる</button></div>`);
   }
 }
-function push(){if(!net)return;net.v++;if(net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'state',v:net.v,sess:net.sess}))}
+function push(){if(!net)return;trackRec(net.sess.s);net.v++;if(net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'state',v:net.v,sess:net.sess}))}
 function dropNet(){const N=net;net=null;if(N&&N.ws){try{N.ws.close()}catch(e){}}}
 function leave(){if(net&&net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'leave'}));dropNet();try{localStorage.removeItem(ROOMK)}catch(e){}cur=null;renderHome();show('home');save()}
 const inviteURL=()=>`${location.origin}${location.pathname}?r=${net.code}`;
@@ -1002,6 +1040,16 @@ $('lobbyList').addEventListener('click',ev=>{const b=ev.target.closest('[data-co
 setInterval(lobbyTick,4000);
 document.addEventListener('visibilitychange',lobbyTick);
 
+const RP_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>再生',RP_PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>停止';
+function rpStop(){if(rp&&rp.timer){clearInterval(rp.timer);rp.timer=null}}
+function rpGo(k){if(!rp)return;const n=rp.rec.frames.length-1;k=Math.max(0,Math.min(n,k));const fw=k===rp.k+1;rp.k=k;rp.A.s=JSON.parse(JSON.stringify(rp.rec.frames[k]));renderGame(fw);if(k===n){rpStop();renderGame(false)}}
+function openRecord(id){const rec=records.find(r=>r.id===id);if(!rec||!GM[rec.gid]||!rec.frames.length)return;rpStop();
+  rp={rec,k:rec.frames.length-1,timer:null,A:{gid:rec.gid,s:null,hist:[],swap:false,recorded:true}};rp.A.s=JSON.parse(JSON.stringify(rec.frames[rp.k]));cur=rec.gid;show('game');renderGame(false)}
+$('rpbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-rp]');if(!b||!rp)return;const d=b.dataset.rp,n=rp.rec.frames.length-1;
+  if(d!=='play')rpStop();
+  if(d==='first')rpGo(0);else if(d==='prev')rpGo(rp.k-1);else if(d==='next')rpGo(rp.k+1);else if(d==='last')rpGo(n);
+  else if(rp.timer){rpStop();renderGame(false)}else{if(rp.k>=n)rpGo(0);rp.timer=setInterval(()=>rpGo(rp.k+1),800);renderGame(false)}});
+const recResult=r=>r.w<0?'引き分け':`${esc(r.names[r.w]||'')}の勝ち`;
 let tab='home';
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
 const thumb=id=>`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PV[id]()}</svg>`;
@@ -1012,6 +1060,8 @@ function renderTabs(){
   if(tab==='list')$('glist').innerHTML=ORDER.map(id=>`<div class="grow"><span class="gthumb">${thumb(id)}</span><span><b>${GM[id].name}</b></span><span class="gbtns"><button class="btn" data-rules="${id}">ルール</button><button class="btn pri" data-play="${id}">遊ぶ</button></span></div>`).join('');
   if(tab==='match'){const live=ORDER.filter(id=>games[id]&&!games[id].s.over);
     $('resumeList').innerHTML=live.length?live.map(id=>{const A=games[id],moves=A.hist.length;return`<div class="grow"><span class="gthumb">${thumb(id)}</span><span><b>${GM[id].name}</b><small>${esc(settings.names[A.swap?1:0])}（先手） vs ${esc(settings.names[A.swap?0:1])}・${moves}手</small></span><span class="gbtns"><button class="btn pri" data-resume="${id}">つづける</button></span></div>`}).join(''):'<p class="empty2">対戦途中のゲームはありません。</p>'}
+  if(tab==='match'){$('recN').textContent=records.length?`${records.length}局`:'';
+    $('recList').innerHTML=records.length?records.map(r=>GM[r.gid]?`<div class="grow"><span class="gthumb">${thumb(r.gid)}</span><span><b>${GM[r.gid].name}</b><small>${esc(r.names[0])}（先手） vs ${esc(r.names[1])}・${recResult(r)}</small><small class="when">${fmtAt(r.at)}・${Math.max(0,r.frames.length-1)}手${r.online?'・オンライン':''}</small></span><span class="gbtns"><button class="btn pri" data-rec="${r.id}">見る</button><button class="btn" data-recdel="${r.id}" aria-label="この記録を削除">削除</button></span></div>`:'').join(''):'<p class="empty2">終わった対局は、ここに日時つきで保存されます。</p>'}
   if(tab==='rank'){const tot=[0,0,0];ORDER.forEach(id=>{const t=tally[id]||[0,0,0];tot[0]+=t[0];tot[1]+=t[1];tot[2]+=t[2]});const n=tot[0]+tot[1]+tot[2];
     $('rankTop').innerHTML=[0,1].map(k=>`<div class="rcard${tot[k]>tot[1-k]?' lead1':''}"><small>${tot[k]>tot[1-k]?'1位':tot[k]<tot[1-k]?'2位':'同点'}</small><b>${esc(settings.names[k])}</b><strong>${tot[k]}<span>勝</span></strong><small>${n?`勝率 ${Math.round(tot[k]/n*100)}%（引き分け ${tot[2]}）`:'まだ対戦がありません'}</small></div>`).join('');
     $('rkA').textContent=settings.names[0];$('rkB').textContent=settings.names[1];
@@ -1020,7 +1070,7 @@ function renderTabs(){
 function showRules(id){const G=GM[id];dlg(`<h3>${G.name}のルール</h3><ul>${G.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn pri" data-act="close">とじる</button></div>`)}
 document.querySelector('.tabbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('tList').addEventListener('click',ev=>{const r=ev.target.closest('[data-rules]'),p=ev.target.closest('[data-play]');if(r)showRules(r.dataset.rules);if(p){if(settings.mode==='online')createRoom(p.dataset.play);else openGame(p.dataset.play)}});
-$('tMatch').addEventListener('click',ev=>{const r=ev.target.closest('[data-resume]');if(r){settings.mode='local';openGame(r.dataset.resume)}const b=ev.target.closest('[data-code]');if(b){$('code').value=b.dataset.code;joinRoom(b.dataset.code)}});
+$('tMatch').addEventListener('click',ev=>{const v=ev.target.closest('[data-rec]');if(v){openRecord(v.dataset.rec);return}const dl=ev.target.closest('[data-recdel]');if(dl){dlg(`<h3>この記録を削除する？</h3><p>元には戻せません。</p><div class="row"><button class="btn pri" data-act="recdel:${dl.dataset.recdel}">削除する</button><button class="btn" data-act="close">やめる</button></div>`);return}const r=ev.target.closest('[data-resume]');if(r){settings.mode='local';openGame(r.dataset.resume)}const b=ev.target.closest('[data-code]');if(b){$('code').value=b.dataset.code;joinRoom(b.dataset.code)}});
 $('rkReset').addEventListener('click',()=>dlg('<h3>成績をリセットする？</h3><p>この端末に記録した全ゲームの勝敗が消えます。元には戻せません。</p><div class="row"><button class="btn pri" data-act="rkreset">リセットする</button><button class="btn" data-act="close">やめる</button></div>'));
 
 const start=d=>{
