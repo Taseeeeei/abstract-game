@@ -1,4 +1,4 @@
-# ボードゲーム箱（オンライン対戦つき）
+# 二人零和有限確定完全情報ゲーム（オンライン対戦つき）
 
 ふたりで遊ぶ8つのボードゲーム（リバーシ、五目並べ、四目並べ、三目並べ、マンカラ、ドット&ボックス、チェッカー、はさみ将棋）。
 
@@ -11,7 +11,7 @@
    ```
    git init
    git add .
-   git commit -m "ボードゲーム箱"
+   git commit -m "二人零和有限確定完全情報ゲーム"
    git branch -M main
    git remote add origin https://github.com/<あなたのアカウント>/boardgame-box.git
    git push -u origin main

@@ -1,6 +1,6 @@
 {
-  "name": "ボードゲーム箱",
-  "short_name": "ボドゲ箱",
+  "name": "二人零和有限確定完全情報ゲーム",
+  "short_name": "完全情報ゲーム",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a1230",

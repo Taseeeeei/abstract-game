@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1230">
-<title>ボードゲーム箱</title>
+<title>二人零和有限確定完全情報ゲーム</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -30,7 +30,7 @@ button{cursor:pointer}
 .view{height:100%}
 #home{overflow-y:auto;padding:max(22px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .wrap{max-width:1040px;margin:0 auto}
-h1{font-size:clamp(34px,7vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-shadow:0 0 18px rgba(56,214,255,.55)}
+h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-shadow:0 0 18px rgba(56,214,255,.55)}
 .hd p{margin:0;color:var(--mute);max-width:36em}
 .players{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 16px}
 .pl{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.2);border-radius:14px;padding:6px 12px;flex:1 1 150px}
@@ -137,7 +137,7 @@ h1{font-size:clamp(34px,7vw,50px);line-height:1.05;letter-spacing:-.02em;margin:
 .ck .hint,.hs .hint{background:rgba(255,255,255,.6)}
 .pc{position:absolute;inset:11%;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.2);display:grid;place-items:center;color:#fff;font-weight:800;font-size:clamp(11px,4cqw,24px)}
 .pc.r{background:radial-gradient(circle at 40% 35%,#ff7a95,#e0264f)}
-.pc.b{background:radial-gradient(circle at 40% 35%,#8be8ff,#1688d8)}
+.pc.b{background:radial-gradient(circle at 40% 35%,#ffffff,#b8c6e4);color:#0a1230}
 .pc.k::after{content:"王"}
 .pc.can{box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 0 3px rgba(56,214,255,.8)}
 .pc.sel{box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 0 4px #fff;transform:translateY(-3px)}
@@ -201,8 +201,8 @@ h1{font-size:clamp(34px,7vw,50px);line-height:1.05;letter-spacing:-.02em;margin:
 <main id="home" class="view">
   <div class="wrap">
     <header class="hd">
-      <h1>ボードゲーム箱</h1>
-      <p>ふたりで遊ぶ8つのゲーム。1台のスマホを囲んでも、離れた友達とオンラインでも。</p>
+      <h1>二人零和有限確定<wbr>完全情報ゲーム</h1>
+      <p>運も隠しごともない、ふたりで遊ぶ8つのゲーム。1台のスマホを囲んでも、離れた友達とオンラインでも。</p>
     </header>
     <div class="seg" aria-label="遊び方"><button id="mLocal" aria-pressed="true">この端末でふたりで</button><button id="mOnline" aria-pressed="false">オンラインで対戦</button></div>
     <section class="players" id="onlineBox" aria-label="オンライン対戦" hidden>
@@ -276,19 +276,21 @@ const rvMoves=(b,p)=>b.map((_,i)=>i).filter(i=>rvFlips(b,i,p).length);
 const ckOwn=v=>v?(v<3?0:1):-1;
 const ckMoves=s=>{const b=s.b,p=s.turn,J=[],M=[];for(let i=0;i<64;i++){if(ckOwn(b[i])!==p)continue;if(s.chain!=null&&i!==s.chain)continue;const r=i>>3,c=i&7,k=b[i]===2||b[i]===4;const ds=k?[[-1,-1],[-1,1],[1,-1],[1,1]]:p?[[1,-1],[1,1]]:[[-1,-1],[-1,1]];for(const[dr,dc]of ds){const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;if(r1<0||r1>7||c1<0||c1>7)continue;const m=r1*8+c1;if(b[m]===0)M.push({f:i,t:m});else if(ckOwn(b[m])===1-p&&r2>=0&&r2<8&&c2>=0&&c2<8&&b[r2*8+c2]===0)J.push({f:i,t:r2*8+c2,x:m})}}return J.length||s.chain!=null?J:M};
 const in9=(r,c)=>r>=0&&r<9&&c>=0&&c<9;
+const N9=k=>{const r=k/9|0,c=k%9,o=[];for(const[dr,dc]of D4)if(in9(r+dr,c+dc))o.push((r+dr)*9+c+dc);return o};
+const hkey=(b,t)=>{const x=b.join(',')+'|'+t;let h=2166136261;for(let k=0;k<x.length;k++){h^=x.charCodeAt(k);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 const seeds=(n,i,max)=>{let r=i*7919+13,o='';for(let k=0;k<Math.min(n,max);k++){r=r*16807%2147483647;const x=24+r%52;r=r*16807%2147483647;const y=20+r%50;o+=`<i style="left:${x}%;top:${y}%;background:${SC[k%4]}"></i>`}return o};
 
 const GM={
 reversi:{name:'リバーシ',sub:'はさんでひっくり返す',ar:1,side:['黒','白'],unit:'枚',
   tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
-  rules:['黒が先手。相手の石を自分の石ではさめる場所に置きます。','はさんだ石（縦・横・斜め）はすべて自分の色になります。','置ける場所は小さな点で表示。置ける場所がなければ自動でパスします。','どちらも置けなくなったら終了。石の多い方の勝ち。'],
+  rules:['黒が先手。相手の石を自分の石ではさめる場所に置きます。','はさんだ石（縦・横・斜め）はすべて自分の色になります。','置ける場所は小さな点で表示。置ける場所がないときだけパスになります（置けるときはパスできません）。','どちらも置けなくなったら終了。石の多い方の勝ち。','オセロの公式ルール（世界オセロ連盟）と同じ遊び方です。'],
   init(){const b=Array(64).fill(-1);b[27]=b[36]=1;b[28]=b[35]=0;return{b,turn:0}},
   score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length),
   tap(s,ev){const i=idx(ev);if(i<0)return 0;const p=s.turn,f=rvFlips(s.b,i,p);if(!f.length)return 0;s.b[i]=p;f.forEach(j=>s.b[j]=p);s.last=i;s.fl=f;s.msg='';const n=1-p;if(rvMoves(s.b,n).length)s.turn=n;else if(rvMoves(s.b,p).length)s.msg=`{${n}}は置ける場所がないのでパス`;else{const[a,b]=this.score(s);s.over={w:a>b?0:b>a?1:-1}}return 2},
   view(s,fr){const mv=s.over?[]:rvMoves(s.b,s.turn);return`<div class="rv">${s.b.map((v,i)=>`<div class="cl" data-i="${i}">${v>=0?`<span class="ds ${v?'wh':'bk'}${fr&&i===s.last?' pop':''}${fr&&s.fl&&s.fl.includes(i)?' flip':''}"></span>`:mv.includes(i)?'<span class="hint"></span>':''}${i===s.last?'<span class="lm"></span>':''}</div>`).join('')}</div>`}},
 gomoku:{name:'五目並べ',sub:'5つ並べたら勝ち',ar:1,side:['黒','白'],
   tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
-  rules:['黒が先手。15×15の交点に交互に石を置きます。','縦・横・斜めに5つ以上並べたら勝ち（このアプリでは禁じ手なし）。','盤がすべて埋まったら引き分け。'],
+  rules:['黒が先手。15×15の交点に交互に石を置きます。','縦・横・斜めに5つ以上並べたら勝ち。6つ以上（長連）でも勝ちです。','三三などの禁じ手はありません。','盤がすべて埋まったら引き分け。','五目並べには公式ルールや統括団体がないため、いちばん基本的な「フリースタイル」で遊びます（禁じ手のある公式競技は「連珠」です）。'],
   init:()=>({b:Array(225).fill(-1),turn:0}),
   tap:(s,ev)=>putLine(s,idx(ev),15,15,5),
   view(s){let g='';for(let k=0;k<15;k++)g+=`<path d="M.5 ${k+.5}H14.5M${k+.5} .5V14.5"/>`;const stars=[[3,3],[3,11],[11,3],[11,11],[7,7]].map(([r,c])=>`<circle cx="${c+.5}" cy="${r+.5}" r=".1" fill="#2f6fd6"/>`).join('');const st=s.b.map((v,i)=>{const x=i%15+.5,y=(i/15|0)+.5;return v<0?`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/>`:`<circle cx="${x}" cy="${y}" r=".45" fill="url(#g${v})"${v?'':' stroke="rgba(56,214,255,.85)" stroke-width=".05"'}${s.win&&s.win.includes(i)?' class="wn"':''}/>`}).join('');const lm=s.last!=null?`<circle cx="${s.last%15+.5}" cy="${(s.last/15|0)+.5}" r=".12" fill="#e5392b"/>`:'';return`<svg class="go" viewBox="0 0 15 15">${DEFS}<rect width="15" height="15" rx=".3" fill="#0f1b4a"/><g stroke="rgba(56,214,255,.55)" stroke-width=".04">${g}</g>${stars}${st}${lm}</svg>`}},
@@ -304,16 +306,16 @@ ttt:{name:'三目並べ',sub:'まるばつで一瞬勝負',ar:1,side:['×','○'
   init:()=>({b:Array(9).fill(-1),turn:0}),
   tap:(s,ev)=>putLine(s,idx(ev),3,3,3),
   view(s,fr){return`<div class="tt">${s.b.map((v,i)=>`<div class="cl${s.win&&s.win.includes(i)?' wn':''}" data-i="${i}">${v>=0?`<span class="mk${fr&&i===s.last?' pop':''}">${XO(v)}</span>`:''}</div>`).join('')}</div>`}},
-mancala:{name:'マンカラ',sub:'種をまいて集める',ar:8/2.9,sided:1,side:['手前','奥'],unit:'個',
+mancala:{name:'マンカラ（カラハ）',sub:'種をまいて集める',ar:8/2.9,sided:1,side:['手前','奥'],unit:'個',
   tok:g=>`<span class="tk" style="background:${g?'#38d6ff':'#ff4d8d'}"></span>`,
-  rules:['手前の6つの穴が先手、奥の6つが後手の陣地。右端が先手、左端が後手のストアです。','自分の穴を1つ選ぶと、中の種を反時計回りに1つずつまきます（相手のストアは飛ばす）。','最後の1個が自分のストアに入ったら、もう一回。','最後の1個が自分側の空の穴に入り、向かいの穴に種があれば、両方まとめて自分のストアへ。','どちらかの陣地が空になったら終了。残りの種はそれぞれの持ち主のストアへ入り、多い方の勝ち。'],
+  rules:['手前の6つの穴が先手、奥の6つが後手の陣地。右端が先手、左端が後手のストアです。','自分の穴を1つ選ぶと、中の種を反時計回りに1つずつまきます（相手のストアは飛ばす）。','最後の1個が自分のストアに入ったら、もう一回。','最後の1個が自分側の空の穴に入り、向かいの穴に種があれば、両方まとめて自分のストアへ。','どちらかの陣地が空になったら終了。残りの種はそれぞれの持ち主のストアへ入り、多い方の勝ち。同数なら引き分け。','マンカラは遊び方の総称です。このアプリは代表的な「カラハ（Kalah）」の標準ルール（6穴・各4個）です。'],
   init:()=>({a:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:0}),
   score:s=>[s.a[6],s.a[13]],
   ok:(s,i)=>s.a[i]>0&&(s.turn?i>=7&&i<=12:i<=5),
   tap(s,ev){const i=idx(ev);if(i<0||!this.ok(s,i))return 0;const p=s.turn,a=s.a,st=p?13:6,skip=p?6:13;let n=a[i],j=i;a[i]=0;while(n){j=(j+1)%14;if(j===skip)continue;a[j]++;n--}s.last=j;s.msg='';const again=j===st;
     if(!again&&a[j]===1&&(p?j>=7&&j<=12:j<=5)&&a[12-j]>0){const cap=a[12-j];a[st]+=cap+1;a[j]=0;a[12-j]=0;s.msg=`{${p}}が向かいの${cap}個を横取り`}
     const e0=sum(a.slice(0,6)),e1=sum(a.slice(7,13));
-    if(!e0||!e1){a[6]+=e0;a[13]+=e1;for(let k=0;k<13;k++)if(k!==6)a[k]=0;s.over={w:a[6]>a[13]?0:a[13]>a[6]?1:-1}}
+    if(!e0||!e1){a[6]+=e0;a[13]+=e1;for(let k=0;k<13;k++)if(k!==6)a[k]=0;s.over={w:a[6]>a[13]?0:a[13]>a[6]?1:-1};s.msg=''}
     else if(again)s.msg=`{${p}}はストアに入ったのでもう一回`;else s.turn=1-p;return 2},
   view(s){const pit=(i,col,row,st)=>{const ok=!s.over&&this.ok(s,i);return`<div class="pt${st?' st':''}${ok?' ok':''}${i===s.last?' lt':''}" data-i="${i}" style="grid-column:${col};${st?'':`grid-row:${row}`}">${seeds(s.a[i],i,st?30:14)}<b>${s.a[i]}</b></div>`};let o=pit(13,1,0,1);for(let i=12;i>=7;i--)o+=pit(i,2+12-i,1);for(let i=0;i<6;i++)o+=pit(i,i+2,2);o+=pit(6,8,0,1);return`<div class="mc">${o}</div>`}},
 dots:{name:'ドット&ボックス',sub:'線を引いて箱を取る',ar:1,N:5,side:['赤','青'],unit:'箱',
@@ -335,24 +337,29 @@ dots:{name:'ドット&ボックス',sub:'線を引いて箱を取る',ar:1,N:5,s
     s.v.forEach((v,k)=>{const r=k/(N+1)|0,c=k%(N+1);o+=ed(c,r,c,r+1,v,L&&L[0]==='v'&&L[1]===k)});
     for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)o+=`<circle cx="${c}" cy="${r}" r=".09" fill="#cfe3ff"/>`;
     return`<svg class="db" viewBox="-.5 -.5 ${N+1} ${N+1}">${o}</svg>`}},
-checkers:{name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:['赤','青'],unit:'駒',
-  tok:g=>`<span class="tk" style="background:${g?'#1f9be8':'#ff4d6d'};box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)"></span>`,
-  rules:['赤（手前）が先手。駒は色の濃いマスを斜め前に1つ進みます。','相手の駒を斜めに飛び越えると取れます。取れるときは必ず取り、続けて取れる限り連続で取ります。','一番奥まで進んだ駒は「王」になり、後ろにも進めます。','相手の駒をすべて取るか、動けなくしたら勝ち。'],
-  init(){const b=Array(64).fill(0);for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]=3;else if(r>4)b[i]=1}}return{b,turn:0,sel:null,chain:null}},
+checkers:{name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:['赤','白'],unit:'駒',
+  tok:g=>`<span class="tk" style="background:${g?'#e8f1ff':'#ff4d6d'};box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)"></span>`,
+  rules:['赤（手前）が先手。色の濃いマスだけを使い、駒は斜め前に1マス進みます。','相手の駒を斜めに飛び越えると取れます。取れるときは必ず取ります。取り方が複数あるときは、どれを選んでも構いません（多く取れる方でなくてよい）。','続けて飛び越えられるときは、最後まで取り切ります。','一番奥まで進んだ駒は「王」になり、後ろにも1マスずつ進めます。取りの途中で王になったら、そこで手番は終わります。','相手の駒をすべて取るか、動けなくしたら勝ち。','同じ局面が3回目に現れたとき、または双方40手ずつ駒取りも王でない駒の前進もなかったときは引き分け。','世界チェッカー・ドラフツ連盟（WCDF）の公式ルールに基づいています。引き分けは本来は申し出が必要ですが、このアプリでは自動で判定します。'],
+  init(){const b=Array(64).fill(0);for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]=3;else if(r>4)b[i]=1}}return{b,turn:0,sel:null,chain:null,quiet:0,prog:false,rep:{[hkey(b,0)]:1}}},
   score:s=>[s.b.filter(v=>v===1||v===2).length,s.b.filter(v=>v>2).length],
   tap(s,ev){const i=idx(ev);if(i<0)return 0;const L=ckMoves(s),m=L.find(m=>m.f===s.sel&&m.t===i);
-    if(m){const b=s.b,p=s.turn;b[m.t]=b[m.f];b[m.f]=0;s.last=[m.f,m.t];let crown=false;if(m.x!=null)b[m.x]=0;const r=m.t>>3;if(b[m.t]===1&&r===0){b[m.t]=2;crown=true}if(b[m.t]===3&&r===7){b[m.t]=4;crown=true}s.msg='';
+    if(m){const b=s.b,p=s.turn;if(m.x!=null||b[m.f]===1||b[m.f]===3)s.prog=true;b[m.t]=b[m.f];b[m.f]=0;s.last=[m.f,m.t];let crown=false;if(m.x!=null)b[m.x]=0;const r=m.t>>3;if(b[m.t]===1&&r===0){b[m.t]=2;crown=true}if(b[m.t]===3&&r===7){b[m.t]=4;crown=true}s.msg='';
       if(m.x!=null&&!crown){s.chain=m.t;if(ckMoves(s).length){s.sel=m.t;s.msg=`{${p}}は続けて取れます`;return 2}}
-      s.chain=null;s.sel=null;s.turn=1-p;if(!ckMoves(s).length)s.over={w:p};return 2}
+      s.chain=null;s.sel=null;s.turn=1-p;
+      s.quiet=s.prog?0:(s.quiet||0)+1;s.prog=false;s.rep=s.rep||{};const k=hkey(b,s.turn);s.rep[k]=(s.rep[k]||0)+1;
+      if(!ckMoves(s).length)s.over={w:p};
+      else if(s.rep[k]>=3){s.over={w:-1};s.msg='同じ局面が3回目になりました'}
+      else if(s.quiet>=80){s.over={w:-1};s.msg='双方40手ずつ、駒取りも前進もありませんでした'}
+      return 2}
     if(s.chain!=null)return 0;
     if(L.some(m=>m.f===i)){s.sel=i;return 1}
     if(ckOwn(s.b[i])===s.turn&&L.length&&L[0].x!=null){s.msg='取れる駒があるときは、必ず取ります';s.sel=null;return 1}
     if(s.sel!=null){s.sel=null;return 1}return 0},
   view(s){const L=s.over?[]:ckMoves(s),from=new Set(L.map(m=>m.f)),to=new Set(L.filter(m=>m.f===s.sel).map(m=>m.t));return`<div class="ck">${s.b.map((v,i)=>`<div class="cl ${((i>>3)+(i&7))%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${v?`<span class="pc ${v<3?'r':'b'}${v===2||v===4?' k':''}${i===s.sel?' sel':''}${from.has(i)&&s.sel==null?' can':''}"></span>`:''}${to.has(i)?'<span class="hint"></span>':''}</div>`).join('')}</div>`}},
-hasami:{name:'はさみ将棋',sub:'はさんで5枚取る',ar:1,sided:1,side:['歩','と'],unit:'枚取った',
+hasami:{name:'はさみ将棋',sub:'はさんで取り合う',ar:1,sided:1,side:['歩','と'],unit:'枚取った',
   tok:g=>`<span class="tk koma${g?' up':''}">${g?'と':'歩'}</span>`,
-  rules:['歩（手前）が先手。駒は縦か横に、何マスでも進めます（飛び越えは不可）。','相手の駒を縦か横で自分の駒ではさむと取れます。一列に並んだ複数の駒もまとめて取れます。','角にいる駒は、隣の2マスを押さえれば取れます。','自分から相手の駒のあいだに入っても取られません。','先に5枚取った方の勝ち（このアプリのルール）。'],
-  init(){const b=Array(81).fill(-1);for(let c=0;c<9;c++){b[c]=1;b[72+c]=0}return{b,turn:0,cap:[0,0],sel:null}},
+  rules:['歩（手前）が先手。駒は縦か横に何マスでも進めます（飛び越えは不可）。','相手の駒を縦か横で自分の駒ではさむと取れます。一列につながった複数の駒もまとめて取れます。','盤の端や隅を使って、相手の駒（つながった複数枚も可）を自分の駒で囲み、まったく動けなくしても取れます。','自分から相手の駒のあいだや囲みの中に入っても取られません。','5枚取られた方の負け。また、3枚差をつけられたら、直後の1手で2枚差以内に戻せないと負けです（日本将棋連盟で紹介されているルール）。','このアプリの補足：同じ局面が4回現れたら千日手で引き分け。動かせる駒がなくなった方は負け。'],
+  init(){const b=Array(81).fill(-1);for(let c=0;c<9;c++){b[c]=1;b[72+c]=0}return{b,turn:0,cap:[0,0],sel:null,lead:null,rep:{[hkey(b,0)]:1}}},
   score:s=>s.cap,
   reach(b,i){const r=i/9|0,c=i%9,o=[];for(const[dr,dc]of D4){let rr=r+dr,cc=c+dc;while(in9(rr,cc)&&b[rr*9+cc]===-1){o.push(rr*9+cc);rr+=dr;cc+=dc}}return o},
   tap(s,ev){const i=idx(ev);if(i<0)return 0;const b=s.b,p=s.turn,q=1-p;
@@ -360,9 +367,19 @@ hasami:{name:'はさみ将棋',sub:'はさんで5枚取る',ar:1,sided:1,side:['
     if(s.sel==null||!this.reach(b,s.sel).includes(i)){if(s.sel!=null){s.sel=null;return 1}return 0}
     b[i]=p;b[s.sel]=-1;s.last=[s.sel,i];s.sel=null;const r=i/9|0,c=i%9;let got=[];
     for(const[dr,dc]of D4){const t=[];let rr=r+dr,cc=c+dc;while(in9(rr,cc)&&b[rr*9+cc]===q){t.push(rr*9+cc);rr+=dr;cc+=dc}if(t.length&&in9(rr,cc)&&b[rr*9+cc]===p)got.push(...t)}
-    for(const[k,n1,n2]of[[0,1,9],[8,7,17],[72,63,73],[80,71,79]])if(b[k]===q&&b[n1]===p&&b[n2]===p&&(i===n1||i===n2))got.push(k);
-    got=[...new Set(got)];got.forEach(k=>b[k]=-1);s.cap[p]+=got.length;s.msg=got.length?`{${p}}が${got.length}枚取った`:'';
-    if(s.cap[p]>=5)s.over={w:p};else{s.turn=q;if(!b.some((v,k)=>v===q&&this.reach(b,k).length))s.over={w:p}}return 2},
+    for(const n of N9(i)){if(b[n]!==q||got.includes(n))continue;const grp=[n],seen=new Set([n]);let open=false,edge=false;
+      for(let k=0;k<grp.length;k++){const g=grp[k],gr=g/9|0,gc=g%9;if(gr===0||gr===8||gc===0||gc===8)edge=true;for(const m of N9(g)){if(b[m]===-1)open=true;else if(b[m]===q&&!seen.has(m)){seen.add(m);grp.push(m)}}}
+      if(edge&&!open)got.push(...grp)}
+    got=[...new Set(got)];got.forEach(k=>b[k]=-1);s.cap[p]+=got.length;let msg=got.length?`{${p}}が${got.length}枚取った`:'';
+    if(s.cap[p]>=5){s.over={w:p};msg=`{${q}}が5枚取られました`}
+    else if(s.lead===q&&s.cap[q]-s.cap[p]>=3){s.over={w:q};msg=`{${p}}は2枚差以内に戻せませんでした`}
+    else{
+      s.lead=null;if(s.cap[p]-s.cap[q]>=3){s.lead=p;msg+=(msg?'。':'')+`3枚差：{${q}}は次の1手で2枚差以内にしないと負け`}
+      s.turn=q;s.rep=s.rep||{};const k=hkey(b,q);s.rep[k]=(s.rep[k]||0)+1;
+      if(!b.some((v,k2)=>v===q&&this.reach(b,k2).length)){s.over={w:p};msg=`{${q}}は動かせる駒がありません`}
+      else if(s.rep[k]>=4){s.over={w:-1};msg='同じ局面が4回現れました（千日手）'}
+    }
+    s.msg=msg;return 2},
   view(s){const R=s.sel!=null?this.reach(s.b,s.sel):[];return`<div class="hs">${s.b.map((v,i)=>`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${v>=0?`<span class="km${v?' up':''}${i===s.sel?' sel':''}">${v?'と':'歩'}</span>`:''}${R.includes(i)?'<span class="hint"></span>':''}</div>`).join('')}</div>`}}
 };
 const ORDER=Object.keys(GM);
@@ -375,7 +392,7 @@ connect4(){let o='<rect width="120" height="80" fill="#15307e"/>';const m=['....
 ttt(){return'<rect width="120" height="80" fill="#0f1b4a"/><g stroke="#38d6ff" stroke-width="2.5" stroke-linecap="round"><path d="M50 8V72M74 8V72M28 30H96M28 52H96"/></g><g fill="none" stroke-width="3.5" stroke-linecap="round"><path d="M32 12l12 12M44 12 32 24M56 35l12 12M68 35 56 47M80 56l12 12M92 56 80 68" stroke="#ff4d8d"/><circle cx="86" cy="19" r="6.5" stroke="#38d6ff"/><circle cx="38" cy="62" r="6.5" stroke="#38d6ff"/></g>'},
 mancala(){let o='<rect width="120" height="80" fill="#0a1230"/><rect x="4" y="10" width="112" height="60" rx="28" fill="#16296b"/><rect x="10" y="18" width="16" height="44" rx="8" fill="#060c26"/><rect x="94" y="18" width="16" height="44" rx="8" fill="#060c26"/>';let r=11;for(let row=0;row<2;row++)for(let c=0;c<4;c++){const x=37+c*15,y=29+row*22;o+=`<circle cx="${x}" cy="${y}" r="6.5" fill="#060c26"/>`;for(let k=0;k<3;k++){r=r*16807%2147483647;o+=`<circle cx="${x-3+r%6}" cy="${y-3+(r>>4)%6}" r="1.6" fill="${SC[(k+c)%4]}"/>`}}for(let k=0;k<9;k++){r=r*16807%2147483647;o+=`<circle cx="${98+r%9}" cy="${24+(r>>5)%32}" r="1.6" fill="${SC[k%4]}"/>`}return o},
 dots(){let o='<rect width="120" height="80" fill="#0f1b4a"/><rect x="42" y="22" width="18" height="18" rx="2" fill="#ff4d8d" opacity=".85"/><rect x="62" y="42" width="18" height="18" rx="2" fill="#38d6ff" opacity=".85"/><g stroke-width="3" stroke-linecap="round"><path d="M40 20H60V40H40ZM20 40H40V60" stroke="#ff4d8d" fill="none"/><path d="M60 40H80V60H60M80 20H100V40" stroke="#38d6ff" fill="none"/></g>';for(let r=0;r<3;r++)for(let c=0;c<5;c++)o+=`<circle cx="${c*20+20}" cy="${r*20+20}" r="2.4" fill="#cfe3ff"/>`;return o},
-checkers(){let o='';const m=['.b.b.b','b.b...','...r.r','r.r.r.'];for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=(r+c)%2;o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${d?'#0b1438':'#1b2a63'}"/>`;const v=m[r][c];if(v!=='.')o+=`<circle cx="${c*20+10}" cy="${r*20+11.5}" r="7.5" fill="#0006"/><circle cx="${c*20+10}" cy="${r*20+10}" r="7.5" fill="${v==='r'?'#ff4d6d':'#1f9be8'}" stroke="#fff4" stroke-width="1.5"/>`}return o},
+checkers(){let o='';const m=['.b.b.b','b.b...','...r.r','r.r.r.'];for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=(r+c)%2;o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${d?'#0b1438':'#1b2a63'}"/>`;const v=m[r][c];if(v!=='.')o+=`<circle cx="${c*20+10}" cy="${r*20+11.5}" r="7.5" fill="#0006"/><circle cx="${c*20+10}" cy="${r*20+10}" r="7.5" fill="${v==='r'?'#ff4d6d':'#e8f1ff'}" stroke="#fff4" stroke-width="1.5"/>`}return o},
 hasami(){let o='<rect width="120" height="80" fill="#14245e"/><g stroke="#2f6fd6" stroke-width=".8">';for(let k=1;k<7;k++)o+=`<path d="M${k*17} 0V80"/>`;for(let k=1;k<5;k++)o+=`<path d="M0 ${k*16}H120"/>`;o+='</g>';[[0,0,1],[1,0,1],[3,0,1],[5,0,1],[2,1,1],[2,2,0],[4,1,0],[1,4,0],[3,4,0],[4,4,0],[6,4,0]].forEach(([c,r,v])=>o+=pent(c*17+8.5,r*16+8,6.4,v));return o}
 };
 
@@ -409,7 +426,7 @@ function renderGame(fr){
     el.innerHTML=`${G.tok(g)}<span class="who"><b>${esc(nm(g))}</b><small>${G.side[g]}${g?'・後手':'・先手'}${tag}</small></span>${sc?`<span class="sc">${sc[g]}<small>${G.unit}</small></span>`:'<span></span>'}<span class="turn">${pill}</span>`;
   }
   let m=s.msg?esc(s.msg).replace(/\{(\d)\}/g,(_,g)=>esc(nm(+g))):'';
-  if(s.over)m=s.over.w<0?'引き分け':`${esc(nm(s.over.w))}の勝ち！`;
+  if(s.over)m=(s.over.w<0?'引き分け':`${esc(nm(s.over.w))}の勝ち！`)+(m?`（${m}）`:'');
   if(net&&waiting)m=`友達の参加を待っています（コード ${esc(net.code)}）`;
   else if(net&&!net.conn)m='接続が切れました。つなぎ直しています…';
   else if(net&&!net.online[1-net.seat]&&!s.over)m=m||'相手の接続が切れています。戻ってくるまで待ちましょう';
@@ -426,7 +443,7 @@ let dlgKind='';
 function showResult(){const A=app(),s=A.s,G=GM[cur],w=s.over.w,sc=G.score?G.score(s):null;
   const pn=k=>esc(net?(net.names[k]||'相手'):settings.names[k]);const t=net?(A.rs||[0,0,0]):(tally[cur]||[0,0,0]);
   const head=w<0?'引き分け':net?((w^(A.swap?1:0))===net.seat?'あなたの勝ち！':`${esc(nm(w))}の勝ち`):esc(nm(w))+'の勝ち！';
-  dlg(`<h3>${head}</h3>${sc?`<p class="big">${esc(nm(0))} ${sc[0]} – ${sc[1]} ${esc(nm(1))}</p>`:''}<p>${net?'この部屋':G.name}の通算：${pn(0)} ${t[0]}勝、${pn(1)} ${t[1]}勝${t[2]?`、引き分け ${t[2]}`:''}</p><div class="row"><button class="btn pri" data-act="again">先手を交代してもう一回</button>${net?'<button class="btn" data-act="pick">ゲームを変える</button>':''}<button class="btn" data-act="close">盤面を見る</button><button class="btn" data-act="home">${net?'退出する':'ゲーム一覧へ'}</button></div>`,'result')}
+  dlg(`<h3>${head}</h3>${sc?`<p class="big">${esc(nm(0))} ${sc[0]} – ${sc[1]} ${esc(nm(1))}</p>`:''}${s.msg?`<p>${esc(s.msg).replace(/\{(\d)\}/g,(_,g)=>esc(nm(+g)))}</p>`:''}<p>${net?'この部屋':G.name}の通算：${pn(0)} ${t[0]}勝、${pn(1)} ${t[1]}勝${t[2]?`、引き分け ${t[2]}`:''}</p><div class="row"><button class="btn pri" data-act="again">先手を交代してもう一回</button>${net?'<button class="btn" data-act="pick">ゲームを変える</button>':''}<button class="btn" data-act="close">盤面を見る</button><button class="btn" data-act="home">${net?'退出する':'ゲーム一覧へ'}</button></div>`,'result')}
 function afterMove(){const A=app();if(A.s.over&&!A.recorded){record(1);A.recorded=true;setTimeout(()=>{if(app()&&app().s.over&&!$('game').hidden&&$('dlg').hidden)showResult()},800)}}
 
 $('board').addEventListener('click',ev=>{
@@ -526,8 +543,8 @@ function dropNet(){const N=net;net=null;if(N&&N.ws){try{N.ws.close()}catch(e){}}
 function leave(){if(net&&net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'leave'}));dropNet();try{localStorage.removeItem(ROOMK)}catch(e){}cur=null;renderHome();show('home');save()}
 const inviteURL=()=>`${location.origin}${location.pathname}?r=${net.code}`;
 function invite(){if(!net)return;dlg(`<h3>友達を招待</h3><p>この部屋は「参加を待っている部屋」の一覧に公開されています。友達にはコードかリンクを送ってください。だれかが参加すると始まります。</p><p class="code">${esc(net.code)}</p><p class="url">${esc(inviteURL())}</p><div class="row"><button class="btn pri" data-act="share">リンクを送る</button><button class="btn" data-act="copy">コピー</button><button class="btn" data-act="close">とじる</button></div>`,'invite')}
-async function shareLink(a,b){const url=inviteURL(),text=`ボードゲーム箱で「${GM[cur].name}」をやろう！ 招待コード ${net.code}`;
-  if(a==='share'&&navigator.share){try{await navigator.share({title:'ボードゲーム箱',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+async function shareLink(a,b){const url=inviteURL(),text=`二人零和有限確定完全情報ゲームで「${GM[cur].name}」をやろう！ 招待コード ${net.code}`;
+  if(a==='share'&&navigator.share){try{await navigator.share({title:'二人零和有限確定完全情報ゲーム',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(`${text}\n${url}`);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}}
 setInterval(()=>{if(net&&net.ws&&net.ws.readyState===1)net.ws.send('{"t":"ping"}')},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net&&!net.conn&&(!net.ws||net.ws.readyState>1))rejoin()});

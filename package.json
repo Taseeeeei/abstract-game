@@ -2,7 +2,7 @@
   "name": "boardgame-box",
   "version": "1.0.0",
   "private": true,
-  "description": "ボードゲーム箱：スマホで遊ぶ2人用ボードゲーム集（オンライン対戦サーバー付き）",
+  "description": "二人零和有限確定完全情報ゲーム：スマホで遊ぶ2人用ボードゲーム集（オンライン対戦サーバー付き）",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
