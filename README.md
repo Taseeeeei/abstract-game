@@ -39,6 +39,10 @@ http://localhost:3000 を開く。同じWi-Fiの別のスマホからは `http:/
 
 ## ファイル
 
+すべてリポジトリの一番上（フォルダに入れない）に置きます。
+
+- `index.html`：アプリ本体（ゲームのルールと画面はすべてここ）
+- `icon.svg`、`manifest.webmanifest`：ホーム画面に追加したときのアイコンと名前
 - `server.js`：ページの配信と、WebSocket（`/ws`）での盤面の中継
-- `public/index.html`：アプリ本体（ゲームのルールと画面はすべてここ）
+- `package.json`、`package-lock.json`：Node.js の設定
 - `render.yaml`：Render の設定

@@ -9,8 +9,9 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+// 配信するのはこの3つだけ。リポジトリの一番上に置いたものを優先し、なければ public/ の中を探す
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'icon.svg': 'image/svg+xml', 'manifest.webmanifest': 'application/manifest+json' };
+const locate = name => [path.join(__dirname, name), path.join(__dirname, 'public', name)].find(f => fs.existsSync(f));
 
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -28,13 +29,13 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
     return res.end('ok');
   }
-  const name = url === '/' ? 'index.html' : path.basename(url);
-  const file = path.join(PUB, name);
-  if (!TYPES[path.extname(name)] || !fs.existsSync(file)) {
+  const name = url === '/' ? 'index.html' : url.slice(1);
+  const file = FILES[name] && locate(name);
+  if (!file) {
     res.writeHead(404, { 'content-type': 'text/plain' });
     return res.end('not found');
   }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-cache' });
+  res.writeHead(200, { 'content-type': FILES[name], 'cache-control': 'no-cache' });
   fs.createReadStream(file).pipe(res);
 });
 
