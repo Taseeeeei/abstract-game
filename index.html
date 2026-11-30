@@ -203,7 +203,7 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .chb{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:clamp(6px,2cqw,12px) solid #16224f;border-radius:10px;overflow:hidden}
 .chb .lt{background:#2f4796;cursor:pointer}
 .chb .dk{background:#192a66;cursor:pointer}
-.cp{position:absolute;inset:0;display:grid;place-items:center;font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:min(8.6cqw,8.6cqh);line-height:1;pointer-events:none}
+.cp{position:absolute;inset:4.3% 0 -4.3% 0;display:grid;place-items:center;font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:min(8.6cqw,8.6cqh);line-height:1;pointer-events:none}
 .cp.wt{color:#f4f8ff;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 0 rgba(0,0,0,.45)}
 .cp.bl{color:#070b1c;text-shadow:0 0 1px #3b9eff,0 0 2px #3b9eff}
 .cp.sel{filter:drop-shadow(0 0 6px #3b9eff);transform:translateY(-3px)}
@@ -213,7 +213,21 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .tk.chs.wt{color:#f4f8ff}
 .tk.chs.bl{color:#070b1c;text-shadow:0 0 2px #3b9eff}
 /* コリドール */
-.qd{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+.qd{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+.qstock{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:12px;background:rgba(10,20,50,.55);border:1px solid rgba(120,170,255,.18);opacity:.55}
+.qstock.on{opacity:1;border-color:rgba(255,210,63,.55);box-shadow:0 0 14px rgba(255,210,63,.2)}
+.face .qstock.top{transform:rotate(180deg)}
+.qcnt{font-size:13px;color:var(--mute);white-space:nowrap}
+.qcnt b{font-size:20px;color:#ffd23f;margin-right:2px}
+.qtok{display:grid;place-items:center;width:52px;height:40px;border-radius:10px;touch-action:none;cursor:grab;flex:none}
+.qstock.on .qtok{background:rgba(255,210,63,.12)}
+.qtok i{display:block;background:#ffd23f;border-radius:3px;box-shadow:0 0 8px rgba(255,210,63,.6)}
+.qtok.h i{width:40px;height:7px}
+.qtok.v i{width:7px;height:32px}
+.qtok.drag{background:rgba(255,210,63,.35);outline:2px solid #ffd23f}
+.qstock:not(.on) .qtok{cursor:default}
+.qstock small{font-size:13px;color:var(--mute);line-height:1.3}
+.qd svg{touch-action:none}
 .qd svg{width:100%;height:100%;display:block;cursor:pointer}
 .qw{fill:#ffd23f}
 .qw.nw{fill:#fff27a}
@@ -317,6 +331,14 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
 .tabbar button[aria-current=page]::after{content:"";position:absolute;bottom:0;left:30%;right:30%;height:3px;border-radius:2px;background:#3fa2ff}
 @media(max-width:380px){.seg button{gap:6px;font-size:13px}.seg button svg{width:20px;height:20px}}
 @media(max-width:440px){.pl{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:8px 16px}.pl small{font-size:12px}.pl input{padding:2px 0;font-size:19px}}
+/* 向かい合わせモード：奥の人の駒と表示を奥向きに */
+.face .cp.up{rotate:180deg}
+.face .pc.up{rotate:180deg}
+.face .mc .pt.tp b{rotate:180deg}
+.face .db text.p1{rotate:180deg;transform-box:fill-box;transform-origin:center}
+.face .hand.top{transform:rotate(180deg)}
+.face .hand.top .km.up{transform:none}
+.face .promo.top{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -570,8 +592,8 @@ shogi:{name:'将棋',sub:'持ち駒を打てる日本の将棋',ar:9/10.9,sided:
     const pc=(p,x)=>`<span class="km${p[0]!==bot?' up':''}${p[1][0]==='+'?' pr':''}${x||''}">${p[1]==='K'?(p[0]?'王':'玉'):SKJ[p[1]]}</span>`;
     const hand=w=>`<div class="hand${w===bot?' me':''}">${SH_ORDER.map(t=>{const n=(s.hd[w]||{})[t]||0;return n?`<button class="hp${s.dsel===t&&o===w?' sel':''}" data-hand="${w}:${t}" aria-label="持ち駒 ${SKJ[t]} ${n}枚">${pc([w,t])}${n>1?`<b>${n}</b>`:''}</button>`:''}).join('')}</div>`;
     let g='';for(let d=0;d<81;d++){const i=flip?80-d:d,p=s.b[i];g+=`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kq?' chk':''}" data-i="${i}">${p?pc(p,(i===s.sel?' sel':'')+(fr&&s.last&&s.last.length===1&&i===s.last[0]?' pop':'')):''}${tg.has(i)?'<span class="hint"></span>':''}</div>`}
-    let pd='';if(s.pend){const p=s.b[s.pend.f];pd=`<div class="promo"><p>成りますか？</p><div><button data-pro="1">${pc([p[0],'+'+p[1]])}<span>成る</span></button><button data-pro="0">${pc(p)}<span>成らない</span></button></div></div>`}
-    return`<div class="sg">${hand(1-bot)}<div class="sb">${g}${pd}</div>${hand(bot)}</div>`}},
+    let pd='';if(s.pend){const p=s.b[s.pend.f];pd=`<div class="promo${p[0]!==bot?' top':''}"><p>成りますか？</p><div><button data-pro="1">${pc([p[0],'+'+p[1]])}<span>成る</span></button><button data-pro="0">${pc(p)}<span>成らない</span></button></div></div>`}
+    return`<div class="sg">${hand(1-bot).replace('class="hand','class="hand top')}<div class="sb">${g}${pd}</div>${hand(bot)}</div>`}},
 chess:{name:'チェス',sub:'キングをチェックメイト',ar:1,sided:2,side:['白','黒'],resign:1,
   tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
   rules:['白が先手。駒の動きは国際チェス連盟（FIDE）のルールどおりです。','キャスリング、アンパッサン、プロモーション（クイーン・ルーク・ビショップ・ナイトから選ぶ）ができます。','自分のキングがチェックされたままになる手は指せません。','チェックメイトで勝ち。チェックされていないのに指せる手がない（ステイルメイト）ときは引き分け。','自動で引き分け：同じ局面が5回、双方75手ずつポーンの移動も駒取りもない、どちらもチェックメイトできない駒しか残っていない。','申請で引き分け：同じ局面が3回目になったとき、または双方50手ずつポーンの移動も駒取りもないとき、手番の人が「引き分けを申請」を押せます。','「投了」で負けを認めることもできます。'],
@@ -601,8 +623,8 @@ chess:{name:'チェス',sub:'キングをチェックメイト',ar:1,sided:2,sid
   view(s,fr,flip){const o=s.turn,L=s.over||s.pend?[]:chLegal(s,o),mine=L.filter(m=>m.f===s.sel),tg=new Map(mine.map(m=>[m.t,m]));
     const kc=s.over?-1:chKing(s.b,o),chk=kc>=0&&chAtt(s.b,kc,1-o);let h='';
     for(let d=0;d<64;d++){const i=flip?63-d:d,r=i>>3,c=i&7,p=s.b[i],t=tg.get(i);
-      h+=`<div class="cl ${(r+c)%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kc?' chk':''}" data-i="${i}">${p?`<span class="cp ${p[0]?'bl':'wt'}${i===s.sel?' sel':''}">${CG[p[1]]}</span>`:''}${t?(p||t.ep?'<span class="ring"></span>':'<span class="hint"></span>'):''}</div>`}
-    const pd=s.pend?`<div class="promo"><p>昇格する駒を選んでください</p><div>${['Q','R','B','N'].map(t=>`<button data-promo="${t}"><span class="cp ${o?'bl':'wt'}">${CG[t]}</span></button>`).join('')}</div></div>`:'';
+      h+=`<div class="cl ${(r+c)%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kc?' chk':''}" data-i="${i}">${p?`<span class="cp ${p[0]?'bl':'wt'}${p[0]!==(flip?1:0)?' up':''}${i===s.sel?' sel':''}">${CG[p[1]]}</span>`:''}${t?(p||t.ep?'<span class="ring"></span>':'<span class="hint"></span>'):''}</div>`}
+    const pd=s.pend?`<div class="promo${o!==(flip?1:0)?' top':''}"><p>昇格する駒を選んでください</p><div>${['Q','R','B','N'].map(t=>`<button data-promo="${t}"><span class="cp ${o?'bl':'wt'}">${CG[t]}</span></button>`).join('')}</div></div>`:'';
     return`<div class="chb">${h}${pd}</div>`}},
 reversi:{name:'リバーシ',sub:'はさんでひっくり返す',ar:1,side:['黒','白'],unit:'枚',
   tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
@@ -640,7 +662,7 @@ mancala:{name:'マンカラ（カラハ）',sub:'種をまいて集める',ar:8/
     const e0=sum(a.slice(0,6)),e1=sum(a.slice(7,13));
     if(!e0||!e1){a[6]+=e0;a[13]+=e1;for(let k=0;k<13;k++)if(k!==6)a[k]=0;s.over={w:a[6]>a[13]?0:a[13]>a[6]?1:-1};s.msg=''}
     else if(again)s.msg=`{${p}}はストアに入ったのでもう一回`;else s.turn=1-p;return 2},
-  view(s){const pit=(i,col,row,st)=>{const ok=!s.over&&this.ok(s,i);return`<div class="pt${st?' st':''}${ok?' ok':''}${i===s.last?' lt':''}" data-i="${i}" style="grid-column:${col};${st?'':`grid-row:${row}`}">${seeds(s.a[i],i,st?30:14)}<b>${s.a[i]}</b></div>`};let o=pit(13,1,0,1);for(let i=12;i>=7;i--)o+=pit(i,2+12-i,1);for(let i=0;i<6;i++)o+=pit(i,i+2,2);o+=pit(6,8,0,1);return`<div class="mc">${o}</div>`}},
+  view(s){const pit=(i,col,row,st)=>{const ok=!s.over&&this.ok(s,i);return`<div class="pt${st?' st':''}${i>6?' tp':''}${ok?' ok':''}${i===s.last?' lt':''}" data-i="${i}" style="grid-column:${col};${st?'':`grid-row:${row}`}">${seeds(s.a[i],i,st?30:14)}<b>${s.a[i]}</b></div>`};let o=pit(13,1,0,1);for(let i=12;i>=7;i--)o+=pit(i,2+12-i,1);for(let i=0;i<6;i++)o+=pit(i,i+2,2);o+=pit(6,8,0,1);return`<div class="mc">${o}</div>`}},
 dots:{name:'ドット&ボックス',sub:'線を引いて箱を取る',ar:1,N:5,side:['赤','青'],unit:'箱',
   tok:g=>`<span class="tk sq" style="background:${C2[g]}"></span>`,
   rules:['点と点のあいだをタップして、線を1本引きます。','4辺目を引いて箱を完成させたら、その箱は自分のもの。続けてもう1本引けます。','すべての線が引かれたら終了。箱の多い方の勝ち。'],
@@ -654,7 +676,7 @@ dots:{name:'ドット&ボックス',sub:'線を引いて箱を取る',ar:1,N:5,s
     s.msg=got?`{${p}}が${got}箱取ってもう一回`:'';if(!got)s.turn=1-p;
     if(!s.h.includes(-1)&&!s.v.includes(-1)){const[a,b]=this.score(s);s.over={w:a>b?0:b>a?1:-1};s.msg=''}return 2},
   view(s){const N=this.N;let o=`<rect x="-.5" y="-.5" width="${N+1}" height="${N+1}" rx=".3" fill="#0f1b4a"/>`;
-    s.o.forEach((v,k)=>{if(v>=0){const r=k/N|0,c=k%N;o+=`<rect x="${c+.07}" y="${r+.07}" width=".86" height=".86" rx=".08" fill="${C2[v]}" opacity=".85"/><text x="${c+.5}" y="${r+.53}" font-size=".42" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">${esc(nm(v).slice(0,1))}</text>`}});
+    s.o.forEach((v,k)=>{if(v>=0){const r=k/N|0,c=k%N;o+=`<rect x="${c+.07}" y="${r+.07}" width=".86" height=".86" rx=".08" fill="${C2[v]}" opacity=".85"/><text x="${c+.5}" y="${r+.53}" font-size=".42" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle"${v?' class="p1"':''}>${esc(nm(v).slice(0,1))}</text>`}});
     const L=s.last,ed=(x1,y1,x2,y2,v,on)=>v<0?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(207,227,255,.22)" stroke-width=".05" stroke-dasharray=".07 .11"/>`:`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C2[v]}" stroke-width="${on?.17:.12}" stroke-linecap="round"/>`;
     s.h.forEach((v,k)=>{const r=k/N|0,c=k%N;o+=ed(c,r,c+1,r,v,L&&L[0]==='h'&&L[1]===k)});
     s.v.forEach((v,k)=>{const r=k/(N+1)|0,c=k%(N+1);o+=ed(c,r,c,r+1,v,L&&L[0]==='v'&&L[1]===k)});
@@ -678,7 +700,7 @@ checkers:{name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:[
     if(L.some(m=>m.f===i)){s.sel=i;return 1}
     if(ckOwn(s.b[i])===s.turn&&L.length&&L[0].x!=null){s.msg='取れる駒があるときは、必ず取ります';s.sel=null;return 1}
     if(s.sel!=null){s.sel=null;return 1}return 0},
-  view(s){const L=s.over?[]:ckMoves(s),from=new Set(L.map(m=>m.f)),to=new Set(L.filter(m=>m.f===s.sel).map(m=>m.t));return`<div class="ck">${s.b.map((v,i)=>`<div class="cl ${((i>>3)+(i&7))%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${v?`<span class="pc ${v<3?'r':'b'}${v===2||v===4?' k':''}${i===s.sel?' sel':''}${from.has(i)&&s.sel==null?' can':''}"></span>`:''}${to.has(i)?'<span class="hint"></span>':''}</div>`).join('')}</div>`}},
+  view(s){const L=s.over?[]:ckMoves(s),from=new Set(L.map(m=>m.f)),to=new Set(L.filter(m=>m.f===s.sel).map(m=>m.t));return`<div class="ck">${s.b.map((v,i)=>`<div class="cl ${((i>>3)+(i&7))%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${v?`<span class="pc ${v<3?'r':'b'}${v>2?' up':''}${v===2||v===4?' k':''}${i===s.sel?' sel':''}${from.has(i)&&s.sel==null?' can':''}"></span>`:''}${to.has(i)?'<span class="hint"></span>':''}</div>`).join('')}</div>`}},
 hasami:{name:'はさみ将棋',sub:'はさんで取り合う',ar:1,sided:1,side:['歩','と'],unit:'枚取った',
   tok:g=>`<span class="tk koma${g?' up':''}">${g?'と':'歩'}</span>`,
   rules:['歩（手前）が先手。駒は縦か横に何マスでも進めます（飛び越えは不可）。','相手の駒を縦か横で自分の駒ではさむと取れます。一列につながった複数の駒もまとめて取れます。','盤の端や隅を使って、相手の駒（つながった複数枚も可）を自分の駒で囲み、まったく動けなくしても取れます。','自分から相手の駒のあいだや囲みの中に入っても取られません。','5枚取られた方の負け。また、3枚差をつけられたら、直後の1手で2枚差以内に戻せないと負けです（日本将棋連盟で紹介されているルール）。','このアプリの補足：同じ局面が4回現れたら千日手で引き分け。動かせる駒がなくなった方は負け。'],
@@ -704,19 +726,27 @@ hasami:{name:'はさみ将棋',sub:'はさんで取り合う',ar:1,sided:1,side:
     }
     s.msg=msg;return 2},
   view(s){const R=s.sel!=null?this.reach(s.b,s.sel):[];return`<div class="hs">${s.b.map((v,i)=>`<div class="cl${s.last&&s.last.includes(i)?' lm2':''}" data-i="${i}">${v>=0?`<span class="km${v?' up':''}${i===s.sel?' sel':''}">${v?'と':'歩'}</span>`:''}${R.includes(i)?'<span class="hint"></span>':''}</div>`).join('')}</div>`}},
-quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/10.4,sided:2,side:['青','ピンク'],unit:'壁',
+quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/11.4,sided:2,side:['青','ピンク'],unit:'壁',
   tok:g=>`<span class="tk" style="background:${QC[g]}"></span>`,
-  rules:['コマは自分側のいちばん手前の列の中央から始まります。相手側のいちばん奥の列のどこかに先に着いた方が勝ち。','手番では「コマを上下左右に1マス動かす」か「壁を1枚置く」のどちらかをします。壁は1人10枚です。','壁は2マス分の長さで、マスの間の溝に置きます。ほかの壁と重なったり交差したりする置き方はできません。','どちらかのコマがゴールへ行けなくなる置き方はできません（道を完全にふさぐのは禁止）。','コマどうしが向かい合っていて間に壁がなければ、相手を飛び越えられます。相手の後ろに壁があるときは、相手の左右（斜め前）に進めます。このアプリでは盤の端も壁と同じに扱います。','壁の置き方：「横の壁」か「縦の壁」を選んで置きたい場所をタップし、もう一度タップするか「置く」で確定します。','このアプリの補足：同じ局面が3回現れたら引き分け。','Gigamic社の公式ルール（2人用）に基づいています。'],
+  rules:['コマは自分側のいちばん手前の列の中央から始まります。相手側のいちばん奥の列のどこかに先に着いた方が勝ち。','手番では「コマを上下左右に1マス動かす」か「壁を1枚置く」のどちらかをします。壁は1人10枚です。','壁は2マス分の長さで、マスの間の溝に置きます。ほかの壁と重なったり交差したりする置き方はできません。','どちらかのコマがゴールへ行けなくなる置き方はできません（道を完全にふさぐのは禁止）。','コマどうしが向かい合っていて間に壁がなければ、相手を飛び越えられます。相手の後ろに壁があるときは、相手の左右（斜め前）に進めます。このアプリでは盤の端も壁と同じに扱います。','壁の置き方：盤の上下にある自分の壁（横・縦）を盤の上へドラッグし、置きたい溝で指を離します。コマはマスをタップして動かします。','このアプリの補足：同じ局面が3回現れたら引き分け。','Gigamic社の公式ルール（2人用）に基づいています。'],
   init:()=>({p:[76,4],w:[10,10],h:Array(64).fill(0),v:Array(64).fill(0),turn:0,mode:'move',ghost:null,rep:{}}),
   score:s=>s.w,
-  tap(s,ev){const o=s.turn,btn=ev.target.closest('[data-qm]');
-    if(btn){const m=btn.dataset.qm;if(m==='ok')return s.ghost&&s.ghost.ok?this.place(s):0;if(m!=='move'&&!s.w[o])return 0;s.mode=m;s.ghost=null;return 1}
+  tap(s,ev){const o=s.turn;if(s.mode!=='move')return 0;
     const sv=ev.target.closest('svg');if(!sv)return 0;let[x,y]=svgPt(sv,ev,9);if(this._flip){x=9-x;y=9-y}
     if(x<0||y<0||x>=9||y>=9)return 0;
-    if(s.mode==='move'){const i=Math.floor(y)*9+Math.floor(x);if(!qMoves(s,o).includes(i))return 0;s.mv=[[s.p[o],i]];s.p[o]=i;s.last={m:i};return this.end(s,o)}
-    const c=Math.min(7,Math.max(0,Math.round(x)-1)),r=Math.min(7,Math.max(0,Math.round(y)-1));
-    if(s.ghost&&s.ghost.r===r&&s.ghost.c===c&&s.ghost.ok)return this.place(s);
-    s.ghost={r,c,ok:qWallOk(s,r,c,s.mode)};s.msg=s.ghost.ok?'':'そこには置けません';return 1},
+    const i=Math.floor(y)*9+Math.floor(x);if(!qMoves(s,o).includes(i))return 0;s.mv=[[s.p[o],i]];s.p[o]=i;s.last={m:i};return this.end(s,o)},
+  drag(ph,s,ev,root){const o=s.turn;
+    if(ph==='down'){const t=ev.target.closest('[data-qs]');if(!t||s.over)return 0;const[w,ori]=t.dataset.qs.split(':');if(+w!==o||!s.w[o])return 0;
+      const top=!!t.closest('.qstock.top'),face=document.body.classList.contains('face');
+      this._drag={ori,off:ev.pointerType==='mouse'?0:(top&&face?.75:-.75)};s.mode=ori;s.ghost=null;s.msg='盤の上へドラッグして離すと置けます';return 1}
+    if(!this._drag)return 0;
+    if(ph==='move'){const sv=root.querySelector('.qd svg');if(!sv)return 0;let[x,y]=svgPt(sv,ev,9);y+=this._drag.off;if(this._flip){x=9-x;y=9-y}
+      let g=null;if(x>-.4&&y>-.4&&x<9.4&&y<9.4){const c=Math.min(7,Math.max(0,Math.round(x)-1)),r=Math.min(7,Math.max(0,Math.round(y)-1));g={r,c,ok:qWallOk(s,r,c,s.mode)}}
+      const was=s.ghost;if(was&&g&&was.r===g.r&&was.c===g.c)return 0;if(!was&&!g)return 0;
+      s.ghost=g;s.msg=g?(g.ok?'ここで離すと置けます':'そこには置けません'):'盤の上へドラッグして離すと置けます';return 1}
+    this._drag=null;
+    if(ph==='up'&&s.ghost&&s.ghost.ok)return this.place(s);
+    s.ghost=null;s.mode='move';s.msg='';return 1},
   anim(s,root,flip){const P=i=>{const x=i%9+.5,y=(i/9|0)+.5;return flip?[9-x,9-y]:[x,y]};
     for(const[f,t]of s.mv||[]){const g=root.querySelector(`[data-q="${t}"]`);if(!g||!g.animate)continue;const a=P(f),b=P(t);
       g.animate([{transform:`translate(${a[0]-b[0]}px,${a[1]-b[1]}px)`},{transform:'translate(0px,0px)'}],{duration:280,easing:'cubic-bezier(.3,.7,.2,1)'})}},
@@ -733,8 +763,8 @@ quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/10.4,sid
     for(let k=0;k<64;k++){const L=s.last&&s.last.w&&s.last.w[0]*8+s.last.w[1]===k;if(s.h[k])g+=wall(k>>3,k&7,'h','qw'+(L&&s.last.w[2]==='h'?' nw'+(fr?' in':''):''));if(s.v[k])g+=wall(k>>3,k&7,'v','qw'+(L&&s.last.w[2]==='v'?' nw'+(fr?' in':''):''))}
     if(s.ghost&&!s.over)g+=wall(s.ghost.r,s.ghost.c,s.mode,s.ghost.ok?'qg':'qg bad');
     for(const w of[0,1]){const i=s.p[w],[x,y]=P(i%9+.5,(i/9|0)+.5);g+=`<g data-q="${i}"><circle cx="${x}" cy="${y+.04}" r=".33" fill="#0006"/><circle cx="${x}" cy="${y}" r=".33" fill="${QC[w]}" stroke="#fff" stroke-width="${!s.over&&w===o?.07:.03}"/></g>`}
-    const off=s.over||!s.w[o],btn=(m,l,d)=>`<button data-qm="${m}" class="qb${s.mode===m?' on':''}"${d?' disabled':''}>${l}</button>`;
-    return`<div class="qd"><svg viewBox="0 0 9 9">${g}</svg><div class="qctl">${btn('move','コマ',s.over)}${btn('h','横の壁',off)}${btn('v','縦の壁',off)}<button data-qm="ok" class="qb ok"${s.ghost&&s.ghost.ok&&!s.over?'':' disabled'}>置く</button></div></div>`}}
+    const bot=flip?1:0,stock=(w,top)=>{const on=!s.over&&w===o&&s.w[w]>0,dr=on&&s.mode!=='move';return`<div class="qstock${top?' top':''}${on?' on':''}"><span class="qcnt"><b>${s.w[w]}</b>枚</span><span class="qtok h${dr&&s.mode==='h'?' drag':''}" data-qs="${w}:h" aria-label="横の壁"><i></i></span><span class="qtok v${dr&&s.mode==='v'?' drag':''}" data-qs="${w}:v" aria-label="縦の壁"><i></i></span><small>${on?'壁をドラッグして置く':s.w[w]?'':'壁はもうありません'}</small></div>`};
+    return`<div class="qd">${stock(1-bot,1)}<svg viewBox="0 0 9 9">${g}</svg>${stock(bot,0)}</div>`}},
 };
 const ORDER=['shogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','checkers','hasami','quoridor'].filter(k=>GM[k]);
 
@@ -842,6 +872,16 @@ $('board').addEventListener('click',ev=>{
   if(r===2&&net)push();
   save();
 });
+let dragBefore=null;
+$('board').addEventListener('pointerdown',ev=>{const A=app(),G=GM[cur];if(!A||A.s.over||!G||!G.drag)return;
+  if(net&&(!net.names[1-net.seat]||!net.conn||myG()!==A.s.turn))return;
+  const before=JSON.stringify(A.s);if(!G.drag('down',A.s,ev,$('board')))return;ev.preventDefault();dragBefore=before;
+  try{$('board').setPointerCapture(ev.pointerId)}catch(e){}renderGame(false)});
+$('board').addEventListener('pointermove',ev=>{if(dragBefore==null)return;ev.preventDefault();if(GM[cur].drag('move',app().s,ev,$('board')))renderGame(false)});
+const endDrag=ev=>{if(dragBefore==null)return;const A=app(),before=dragBefore;dragBefore=null;
+  const r=GM[cur].drag(ev.type==='pointerup'?'up':'cancel',A.s,ev,$('board'));
+  if(r===2){A.hist.push(before);afterMove();renderGame(true);if(net)push();save()}else renderGame(false)};
+$('board').addEventListener('pointerup',endDrag);$('board').addEventListener('pointercancel',endDrag);
 $('undo').addEventListener('click',()=>{if(!canUndo())return;const A=app();if(A.s.over&&A.recorded){record(-1);A.recorded=false}A.s=JSON.parse(A.hist.pop());renderGame(false);if(net)push();save()});
 $('restart').addEventListener('click',()=>{if(app().s.over){newSession(cur,!app().swap);renderGame(false);save()}else dlg(`<h3>最初からやり直す？</h3><p>いまの対局は消えます。${net?'相手の画面もやり直しになります。':''}</p><div class="row"><button class="btn pri" data-act="reset">やり直す</button><button class="btn" data-act="close">やめる</button></div>`)});
 function endBy(over,msg){const A=app();A.hist.push(JSON.stringify(A.s));A.s.over=over;A.s.msg=msg;A.s.sel=null;A.s.pend=null;afterMove();renderGame(false);if(net)push();save()}
