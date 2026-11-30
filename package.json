@@ -1,0 +1,16 @@
+{
+  "name": "boardgame-box",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ボードゲーム箱：スマホで遊ぶ2人用ボードゲーム集（オンライン対戦サーバー付き）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  }
+}
