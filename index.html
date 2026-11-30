@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a1230">
 <title>二人零和有限確定完全情報ゲーム</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -211,6 +211,12 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .km.qk .qm{grid-template-columns:repeat(3,auto);column-gap:.06em;font-size:.32em}
 .km.qk b{font-weight:800}
 .hp.foe .km{filter:saturate(.75)}
+/* スクエアーズ */
+.sqb{display:block;border-radius:12px;box-shadow:var(--glow)}
+.sqc{cursor:pointer}
+.sqc:hover{fill:#24407f}
+.sqn{animation:sqin .5s ease-out}
+@keyframes sqin{from{fill-opacity:.7}}
 /* チェス */
 .chb{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:clamp(6px,2cqw,12px) solid #16224f;border-radius:10px;overflow:hidden}
 .chb .lt{background:#2f4796;cursor:pointer}
@@ -371,6 +377,8 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
     <radialGradient id="pvR" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".6" stop-color="#e0342a"/><stop offset="1" stop-color="#9c1810"/></radialGradient>
     <radialGradient id="pvY" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff2a0"/><stop offset=".6" stop-color="#ffcc1f"/><stop offset="1" stop-color="#c79400"/></radialGradient>
     <radialGradient id="pvPit" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#3b2210"/><stop offset="1" stop-color="#7a4b22"/></radialGradient>
+    <radialGradient id="pvSR" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ffc2dd"/><stop offset="1" stop-color="#ff5c9a"/></radialGradient>
+    <radialGradient id="pvSB" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a4256"/><stop offset="1" stop-color="#05070d"/></radialGradient>
     <linearGradient id="pvLogoA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#1d6dff"/></linearGradient>
     <linearGradient id="pvLogoB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8cff"/><stop offset="1" stop-color="#1240c8"/></linearGradient>
   </defs></svg>
@@ -840,6 +848,34 @@ dots:{name:'ドット&ボックス',sub:'線を引いて箱を取る',ar:1,N:5,s
     s.v.forEach((v,k)=>{const r=k/(N+1)|0,c=k%(N+1);o+=ed(c,r,c,r+1,v,L&&L[0]==='v'&&L[1]===k)});
     for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)o+=`<circle cx="${c}" cy="${r}" r=".09" fill="#cfe3ff"/>`;
     return`<svg class="db" viewBox="-.5 -.5 ${N+1} ${N+1}">${o}</svg>`}},
+squares:{name:'スクエアーズ',sub:'石で正方形を作って得点',ar:1,side:['赤','青'],unit:'点',
+  tok:g=>g?'<span class="tk" style="background:radial-gradient(circle at 40% 35%,#3a4256,#05070d 70%);box-shadow:0 0 0 2px #3b9eff,0 0 10px #3b9eff"></span>':'<span class="tk" style="background:radial-gradient(circle at 40% 35%,#fff,#ffb3d4 55%,#ff4d8d);box-shadow:0 0 12px #ff4d8d"></span>',
+  rules:['7×7の盤に、赤（先手）と青（後手）が交互に石を1つずつ置きます。','石を置いたとき、その石と自分の石3つが正方形の4つの角になると得点です。斜めに傾いた正方形も数えます。','得点は正方形の面積（1辺の長さの2乗）です。となり合う4マスなら1点、1マス空けた正方形なら4点、斜めにとなり合う傾いた正方形なら2点。1手で複数できたら合計します。','マスが残り1つになったら終了です（最後は後手が置きます）。得点の多い方の勝ち、同点なら引き分け。','できた正方形は線で結ばれ、いま置いた石で新しくできた正方形は光ります。'],
+  init:()=>({b:Array(49).fill(-1),turn:0,sc:[0,0],gain:[0,0]}),
+  score:s=>s.sc,
+  gainOf(b,i,p){let pts=0,n=0;const x1=i%7,y1=i/7|0,in7=(x,y)=>x>=0&&x<7&&y>=0&&y<7;
+    for(let j=0;j<49;j++){if(j===i||b[j]!==p)continue;const x2=j%7,y2=j/7|0,dx=x2-x1,dy=y2-y1,x3=x2-dy,y3=y2+dx,x4=x1-dy,y4=y1+dx;
+      if(in7(x3,y3)&&in7(x4,y4)&&b[y3*7+x3]===p&&b[y4*7+x4]===p){pts+=dx*dx+dy*dy;n++}}
+    return{pts,n}},
+  allSquares(b){const out=[],in7=(x,y)=>x>=0&&x<7&&y>=0&&y<7;
+    for(let i=0;i<49;i++){const p=b[i];if(p<0)continue;const x1=i%7,y1=i/7|0;
+      for(let j=0;j<49;j++){if(b[j]!==p)continue;const x2=j%7,y2=j/7|0,dx=x2-x1,dy=y2-y1;if(!(dx>0&&dy>=0))continue;
+        const x3=x2-dy,y3=y2+dx,x4=x1-dy,y4=y1+dx;if(in7(x3,y3)&&in7(x4,y4)&&b[y3*7+x3]===p&&b[y4*7+x4]===p)out.push({p,v:[i,j,y3*7+x3,y4*7+x4]})}}
+    return out},
+  tap(s,ev){const i=idx(ev);if(i<0||s.b[i]!==-1)return 0;const p=s.turn;s.b[i]=p;const g=this.gainOf(s.b,i,p);
+    s.sc[p]+=g.pts;s.gain=[0,0];s.gain[p]=g.pts;s.last=i;s.msg=g.pts?`{${p}}が正方形${g.n>1?g.n+'つ':''}で +${g.pts}点`:'';
+    if(s.b.filter(v=>v<0).length<=1){const[a,b]=s.sc;s.over={w:a>b?0:b>a?1:-1}}else s.turn=1-p;return 2},
+  view(s,fr){const C=i=>[i%7+.5,(i/7|0)+.5],col=['#ff4d8d','#3b9eff'];let g='';
+    for(let i=0;i<49;i++){const x=i%7,y=i/7|0;g+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${(x+y)%2?'#0a1433':'#16285e'}"${s.b[i]<0&&!s.over?` data-i="${i}" class="sqc"`:''}/>`}
+    const sq=this.allSquares(s.b),seen=new Set();let lines='',fills='';
+    for(const q of sq){const v=q.v;if(s.last!=null&&v.includes(s.last)&&q.p===s.b[s.last])fills+=`<polygon points="${v.map(k=>C(k).join(',')).join(' ')}" fill="${col[q.p]}" fill-opacity=".22" stroke="none"${fr?' class="sqn"':''}/>`;
+      for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4],key=q.p+':'+Math.min(a,b)+'-'+Math.max(a,b);if(seen.has(key))continue;seen.add(key);const[x1,y1]=C(a),[x2,y2]=C(b);
+        lines+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col[q.p]}" stroke-width=".16" stroke-opacity=".25" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col[q.p]}" stroke-width=".05" stroke-linecap="round"/>`}}
+    let st='';for(let i=0;i<49;i++){const p=s.b[i];if(p<0)continue;const[x,y]=C(i);const pop=fr&&i===s.last?' class="pop"':'';
+      st+=p?`<g${pop}><circle cx="${x}" cy="${y}" r=".33" fill="url(#sqB)" stroke="#3b9eff" stroke-width=".06"/></g>`:`<g${pop}><circle cx="${x}" cy="${y}" r=".38" fill="#ff4d8d" opacity=".35"/><circle cx="${x}" cy="${y}" r=".32" fill="url(#sqR)"/></g>`;
+      if(i===s.last)st+=`<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="#fff" stroke-width=".035" stroke-dasharray=".1 .08"/>`}
+    const defs='<defs><radialGradient id="sqR" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ffc2dd"/><stop offset="1" stop-color="#ff5c9a"/></radialGradient><radialGradient id="sqB" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a4256"/><stop offset="1" stop-color="#05070d"/></radialGradient></defs>';
+    return`<svg class="sqb" viewBox="0 0 7 7">${defs}${g}${fills}${lines}${st}</svg>`}},
 checkers:{name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:['赤','白'],unit:'駒',
   tok:g=>`<span class="tk" style="background:${g?'#e8f1ff':'#ff4d6d'};box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)"></span>`,
   rules:['赤（手前）が先手。色の濃いマスだけを使い、駒は斜め前に1マス進みます。','相手の駒を斜めに飛び越えると取れます。取れるときは必ず取ります。取り方が複数あるときは、どれを選んでも構いません（多く取れる方でなくてよい）。','続けて飛び越えられるときは、最後まで取り切ります。','一番奥まで進んだ駒は「王」になり、後ろにも1マスずつ進めます。取りの途中で王になったら、そこで手番は終わります。','相手の駒をすべて取るか、動けなくしたら勝ち。','同じ局面が3回目に現れたとき、または双方40手ずつ駒取りも王でない駒の前進もなかったときは引き分け。','世界チェッカー・ドラフツ連盟（WCDF）の公式ルールに基づいています。引き分けは本来は申し出が必要ですが、このアプリでは自動で判定します。'],
@@ -924,7 +960,7 @@ quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/11.4,sid
     const bot=flip?1:0,stock=(w,top)=>{const on=!s.over&&w===o&&s.w[w]>0,dr=on&&s.mode!=='move';return`<div class="qstock${top?' top':''}${on?' on':''}"><span class="qcnt"><b>${s.w[w]}</b>枚</span><span class="qtok h${dr&&s.mode==='h'?' drag':''}" data-qs="${w}:h" aria-label="横の壁"><i></i></span><span class="qtok v${dr&&s.mode==='v'?' drag':''}" data-qs="${w}:v" aria-label="縦の壁"><i></i></span><small>${on?'壁をドラッグして置く':s.w[w]?'':'壁はもうありません'}</small></div>`};
     return`<div class="qd">${stock(1-bot,1)}<svg viewBox="0 0 9 9">${g}</svg>${stock(bot,0)}</div>`}},
 };
-const ORDER=['shogi','minishogi','qshogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','checkers','hasami','quoridor'].filter(k=>GM[k]);
+const ORDER=['shogi','minishogi','qshogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','squares','checkers','hasami','quoridor'].filter(k=>GM[k]);
 
 const pvLines=(n,m,cw,ch,ox,oy,col,w)=>{let o=`<g stroke="${col}" stroke-width="${w}">`;for(let c=0;c<=n;c++)o+=`<path d="M${ox+c*cw} ${oy}V${oy+m*ch}"/>`;for(let r=0;r<=m;r++)o+=`<path d="M${ox} ${oy+r*ch}H${ox+n*cw}"/>`;return o+'</g>'};
 const pvDisc=(x,y,r,f)=>`<ellipse cx="${x+.8}" cy="${y+2}" rx="${r}" ry="${r*.9}" fill="rgba(0,0,0,.45)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${f})"/>`;
@@ -953,6 +989,10 @@ mancala(){let o='<rect width="120" height="80" fill="#2a1a0e"/><rect x="3" y="9"
   for(let k=0;k<10;k++){s=s*16807%2147483647;o+=`<circle cx="${98+s%9}" cy="${23+(s>>5)%34}" r="1.8" fill="${G[k%5]}"/>`}return o},
 dots(){let o='<rect width="120" height="80" fill="#f3efe4"/><rect x="42" y="22" width="16" height="16" rx="2" fill="#e5392b" opacity=".75"/><rect x="62" y="42" width="16" height="16" rx="2" fill="#1f7ad8" opacity=".75"/><g stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M40 20H60V40H40ZM20 40H40V60" stroke="#e5392b"/><path d="M60 40H80V60H60M80 20H100V40" stroke="#1f7ad8"/></g>';
   for(let r=0;r<3;r++)for(let c=0;c<5;c++)o+=`<circle cx="${c*20+20}" cy="${r*20+20}" r="2.6" fill="#2b241b"/>`;return o},
+squares(){let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#0a1433':'#7f93cf'}"/>`;
+  o+='<g stroke-linecap="round"><path d="M10 10H50V50H10Z" stroke="#ff4d8d" stroke-width="2.4" fill="#ff4d8d" fill-opacity=".2"/><path d="M70 30L90 50L70 70L50 50Z" stroke="#3b9eff" stroke-width="2.4" fill="none"/></g>';
+  for(const[x,y]of[[10,10],[50,10],[10,50],[50,50],[110,10]])o+=`<circle cx="${x}" cy="${y}" r="8.4" fill="#ff4d8d" opacity=".35"/><circle cx="${x}" cy="${y}" r="7" fill="url(#pvSR)"/>`;
+  for(const[x,y]of[[70,30],[90,50],[70,70],[50,50+0],[110,70]])if(!(x===50&&y===50))o+=`<circle cx="${x}" cy="${y}" r="7" fill="url(#pvSB)" stroke="#3b9eff" stroke-width="1.6"/>`;return o},
 checkers(){let o='';const m=['.b.b.b','b.b...','...r.r','r.r.r.'];for(let r=0;r<4;r++)for(let c=0;c<6;c++){o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#7a4a22':'#ead2a4'}"/>`;const v=m[r][c];if(v!=='.')o+=pvDisc(c*20+10,r*20+10,7.6,v==='r'?'pvR':'pvB')}return o},
 hasami(){let o='<rect width="120" height="80" fill="url(#pvWood)"/>'+pvLines(9,6,13.3,13.3,0,0,'#5e3c14',.5);
   [[0,0,1],[1,0,1],[3,0,1],[5,0,1],[8,0,1],[2,1,1],[2,3,0],[4,2,0],[6,1,1],[1,5,0],[3,5,0],[4,5,0],[6,5,0],[7,4,0]].forEach(([c,r,v])=>o+=pvKoma(c*13.3+6.6,r*13.3+6.6,5.6,v?'と':'歩',v,v));return o},

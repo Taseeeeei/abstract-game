@@ -9,8 +9,8 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-// 配信するのはこの3つだけ。リポジトリの一番上に置いたものを優先し、なければ public/ の中を探す
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'icon.svg': 'image/svg+xml', 'manifest.webmanifest': 'application/manifest+json' };
+// 配信するのはここに挙げたファイルだけ。リポジトリの一番上に置いたものを優先し、なければ public/ の中を探す
+const FILES = { 'index.html': 'text/html; charset=utf-8', 'manifest.webmanifest': 'application/manifest+json', 'favicon.png': 'image/png', 'apple-touch-icon.png': 'image/png', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon.svg': 'image/svg+xml' };
 const locate = name => [path.join(__dirname, name), path.join(__dirname, 'public', name)].find(f => fs.existsSync(f));
 
 const server = http.createServer((req, res) => {
