@@ -88,6 +88,9 @@ h1{text-wrap:balance;word-break:keep-all;font-size:clamp(30px,6.6vw,50px);line-h
 .board>.rv,.board>.ck,.board>.tt,.board>.mc,.board>.hs,.board>.c4,.board>.chb{box-shadow:var(--glow)}
 .board>svg{filter:drop-shadow(0 0 10px rgba(59,158,255,.45))}
 .note{min-height:24px;text-align:center;font-size:14px;font-weight:700;color:var(--acc);line-height:1.5}
+.gacts{display:contents}
+.opts{display:grid;gap:10px;margin:8px 0 4px}.opts label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700}.opts select{min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0f1b4a;color:inherit;padding:0 10px;font:inherit}
+svg.v3{touch-action:none;cursor:grab}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;border-radius:14px;border:0;background:rgba(255,255,255,.12);padding:0 18px;font-weight:700}
 .btn:disabled{opacity:.35;cursor:default}
@@ -377,6 +380,16 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
 .face .hand.top .km.up{transform:none}
 .face .promo.top{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/*EXTCSS-BEGIN*/
+.xb{display:block;width:100%;height:100%}
+.xb [data-i],.xb [data-c],.xb [data-a]{cursor:pointer}
+.xb .hn{fill:rgba(59,158,255,.7);pointer-events:none}
+.xb .rg{fill:none;stroke:rgba(59,158,255,.85);pointer-events:none}
+.xb .sl{fill:none;stroke:#ffd24a;pointer-events:none}
+.xb text{pointer-events:none;font-family:system-ui,sans-serif}
+.xb .gl{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif}
+.xb .wn{stroke:#ffd24a;stroke-width:.08}
+/*EXTCSS-END*/
 </style>
 </head>
 <body>
@@ -477,6 +490,7 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
     <button id="undo" class="btn"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>元に戻す</button>
     <button id="resign" class="btn" hidden>投了</button>
     <button id="claim" class="btn pri" hidden></button>
+    <span id="gacts" class="gacts"></span>
     <div id="rpbar" class="rpbar" hidden>
       <button class="ib" data-rp="first" aria-label="最初へ"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
       <button class="ib" data-rp="prev" aria-label="1手戻る"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
@@ -983,7 +997,1073 @@ quoridor:{name:'コリドール',sub:'壁で道をふさぐ競走',ar:9/11.4,sid
     const bot=flip?1:0,stock=(w,top)=>{const on=!s.over&&w===o&&s.w[w]>0,dr=on&&s.mode!=='move';return`<div class="qstock${top?' top':''}${on?' on':''}"><span class="qcnt"><b>${s.w[w]}</b>枚</span><span class="qtok h${dr&&s.mode==='h'?' drag':''}" data-qs="${w}:h" aria-label="横の壁"><i></i></span><span class="qtok v${dr&&s.mode==='v'?' drag':''}" data-qs="${w}:v" aria-label="縦の壁"><i></i></span><small>${on?'壁をドラッグして置く':s.w[w]?'':'壁はもうありません'}</small></div>`};
     return`<div class="qd">${stock(1-bot,1)}<svg viewBox="0 0 9 9">${g}</svg>${stock(bot,0)}</div>`}},
 };
-const ORDER=['shogi','minishogi','qshogi','chess','reversi','gomoku','connect4','ttt','mancala','dots','squares','checkers','hasami','quoridor'].filter(k=>GM[k]);
+const PVX={},EXT_ORDER=[];
+/*EXT-BEGIN*/
+/* ---------- 拡張ゲーム共通 ---------- */
+const XBG='#0f1b4a',XLN='rgba(59,158,255,.55)',XHI='rgba(59,158,255,.7)';
+const xsvg=(vb,inner,cls)=>`<svg class="xb${cls?' '+cls:''}" viewBox="${vb}">${DEFS}${inner}</svg>`;
+const xstone=(x,y,r,p,ex)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#g${p})"${p?'':` stroke="rgba(59,158,255,.85)" stroke-width="${(r*.11).toFixed(3)}"`}${ex||''}/>`;
+const xdisc=(x,y,r,col,ex)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="rgba(255,255,255,.35)" stroke-width="${(r*.1).toFixed(3)}"${ex||''}/>`;
+const xhint=(x,y,r)=>`<circle class="hn" cx="${x}" cy="${y}" r="${r}"/>`;
+const xring=(x,y,r)=>`<circle class="rg" cx="${x}" cy="${y}" r="${r}" stroke-width="${(r*.16).toFixed(3)}"/>`;
+const xsel=(x,y,r)=>`<circle class="sl" cx="${x}" cy="${y}" r="${r}" stroke-width="${(r*.14).toFixed(3)}"/>`;
+const xhit=(x,y,r,i)=>`<circle data-i="${i}" cx="${x}" cy="${y}" r="${r}" fill="transparent"/>`;
+const xrect=(x,y,w,h,i)=>`<rect data-i="${i}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`;
+const xlast=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ff4d6d" pointer-events="none"/>`;
+const xmsgN=(s,p)=>`{${p}}`;
+const repInc=(s,k)=>{s.reps=s.reps||{};s.reps[k]=(s.reps[k]||0)+1;s.rk=k;return s.reps[k]};
+const xkey=(...a)=>hkey([JSON.stringify(a)],'');
+/* SVG内の駒を移動元からすべらせる */
+function svgAnim(bd,s,P){if(RM.matches||!s.mv)return;for(const[f,t]of s.mv){const a=P(f),b=P(t);if(!a||!b)continue;
+  bd.querySelectorAll(`[data-at="${t}"]`).forEach(el=>{if(!el.animate)return;const dx=a[0]-b[0],dy=a[1]-b[1];if(!dx&&!dy)return;
+    el.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:260,easing:'cubic-bezier(.3,.7,.2,1)'})})}}
+/* 3D投影：x右 y奥 z上。pitch=見下ろし角 */
+function v3P(id,flip,sc){const c=v3cam(id),yw=c.yaw+(flip?Math.PI:0),cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(c.pitch),sp=Math.sin(c.pitch),D=c.D||16;
+  return(x,y,z)=>{const X=x*cy-y*sy,Y=x*sy+y*cy,u=Y*sp+z*cp,d=-Y*cp+z*sp,k=D/(D-d);return{x:+(X*k*sc).toFixed(2),y:+(-u*k*sc).toFixed(2),d,k}}}
+const v3poly=pts=>pts.map(p=>p.x+','+p.y).join(' ');
+const v3ball=(id,p,r,fill,ex)=>`<g${ex||''}><circle cx="${p.x}" cy="${p.y}" r="${(r*p.k).toFixed(2)}" fill="${fill}"/></g>`;
+/* 六角形（軸座標 q,r） */
+const HX=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const hxXY=(q,r,s)=>[+((Math.sqrt(3)*(q+r/2))*s).toFixed(3),+(1.5*r*s).toFixed(3)];
+const hxPath=(x,y,s)=>{let d='';for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);d+=(k?'L':'M')+(x+s*Math.cos(a)).toFixed(3)+' '+(y+s*Math.sin(a)).toFixed(3)}return d+'Z'};
+/* 盤上の線の交点を結ぶ汎用（点リスト+辺リスト） */
+const xlines=(pts,edges,w)=>`<g stroke="${XLN}" stroke-width="${w}" stroke-linecap="round">${edges.map(([a,b])=>`<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}"/>`).join('')}</g>`;
+/* グラフ盤：隣接リスト */
+const adjOf=(n,edges)=>{const A=Array.from({length:n},()=>[]);for(const[a,b]of edges){A[a].push(b);A[b].push(a)}return A};
+/* 自分の手番でない時に s.over 判定用のヘルパ */
+const endIfStuck=(s,G)=>{if(!G.moves(s).length){s.over={w:1-s.turn};s.msg=`{${s.turn}}は動かせる手がありません`;return true}return false};
+/* ---------- 囲碁・純碁 ---------- */
+const goNb=(N,i)=>{const r=i/N|0,c=i%N,o=[];if(r)o.push(i-N);if(r<N-1)o.push(i+N);if(c)o.push(i-1);if(c<N-1)o.push(i+1);return o};
+function goGroup(b,N,i){const p=b[i],st=[i],seen=new Set(st);let lib=0;const ls=new Set();
+  for(let k=0;k<st.length;k++)for(const n of goNb(N,st[k])){if(b[n]===-1){if(!ls.has(n)){ls.add(n);lib++}}else if(b[n]===p&&!seen.has(n)){seen.add(n);st.push(n)}}
+  return{st,lib}}
+/* 着手を試す：成功なら {b,cap:[取った石],ko} */
+function goTry(s,i){const N=s.N,b=s.b,p=s.turn,q=1-p;if(i<0||b[i]!==-1||i===s.ko)return null;
+  const nb=b.slice();nb[i]=p;const cap=[];
+  for(const n of goNb(N,i))if(nb[n]===q){const g=goGroup(nb,N,n);if(!g.lib)for(const x of g.st){if(nb[x]===q){nb[x]=-1;cap.push(x)}}}
+  const me=goGroup(nb,N,i);if(!me.lib)return null;
+  let ko=-1;if(cap.length===1&&me.st.length===1&&me.lib===1)ko=cap[0];
+  return{b:nb,cap,ko}}
+const goStars=N=>N===19?[3,9,15]:N===13?[3,6,9]:N===9?[2,4,6]:N===7?[3]:[];
+function goRegions(b,N,dead){/* 死に石を除いた盤で、片方の色だけに囲まれた空点 */
+  const bb=b.map((v,i)=>dead.includes(i)?-1:v),own=Array(N*N).fill(-1),seen=new Uint8Array(N*N);
+  for(let i=0;i<N*N;i++){if(bb[i]!==-1||seen[i])continue;const reg=[i],col=new Set();seen[i]=1;
+    for(let k=0;k<reg.length;k++)for(const n of goNb(N,reg[k])){if(bb[n]===-1){if(!seen[n]){seen[n]=1;reg.push(n)}}else col.add(bb[n])}
+    if(col.size===1){const c=[...col][0];for(const x of reg)own[x]=c}}
+  return{bb,own}}
+function goView(s,fr){const N=s.N,mark=s.ph==='mark';let g='';
+  for(let k=0;k<N;k++)g+=`<path d="M.5 ${k+.5}H${N-.5}M${k+.5} .5V${N-.5}"/>`;
+  const st=goStars(N);let stars='';for(const r of st)for(const c of st)if(N!==7||r===c)stars+=`<circle cx="${c+.5}" cy="${r+.5}" r="${N>13?.13:.1}" fill="#3b9eff"/>`;
+  let terr='';if(mark){const{own}=goRegions(s.b,N,s.dead);own.forEach((v,i)=>{if(v>=0)terr+=`<rect x="${i%N+.33}" y="${(i/N|0)+.33}" width=".34" height=".34" fill="${v?'#f4f8ff':'#070b1c'}" stroke="#3b9eff" stroke-width=".03" pointer-events="none"/>`});
+    s.dead.forEach(i=>{const v=s.b[i];if(v>=0)terr+=`<rect x="${i%N+.33}" y="${(i/N|0)+.33}" width=".34" height=".34" fill="${v?'#070b1c':'#f4f8ff'}" stroke="#3b9eff" stroke-width=".03" pointer-events="none"/>`})}
+  const stn=s.b.map((v,i)=>{const x=i%N+.5,y=(i/N|0)+.5;if(v<0)return`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/>`;
+    const dd=mark&&s.dead.includes(i);return`<g data-i="${i}"${dd?' opacity=".42"':''}>${xstone(x,y,.47,v,fr&&s.last===i?' class="pop"':'')}</g>`}).join('');
+  const lm=s.last!=null&&s.last>=0&&!mark?`<circle cx="${s.last%N+.5}" cy="${(s.last/N|0)+.5}" r=".14" fill="#ff4d6d" pointer-events="none"/>`:'';
+  return xsvg(`0 0 ${N} ${N}`,`<rect width="${N}" height="${N}" rx=".3" fill="${XBG}"/><g stroke="${XLN}" stroke-width="${N>13?.05:.04}">${g}</g>${stars}${stn}${terr}${lm}`,'go')}
+function goFinishScore(s){const N=s.N,{bb,own}=goRegions(s.b,N,s.dead),t=[0,0],st=[0,0],dead=[0,0];
+  own.forEach(v=>{if(v>=0)t[v]++});bb.forEach(v=>{if(v>=0)st[v]++});s.dead.forEach(i=>{if(s.b[i]>=0)dead[s.b[i]]++});
+  if(s.rule==='cn'){const a=[st[0]+t[0],st[1]+t[1]+s.komi];return{a,txt:`黒 ${a[0]}、白 ${st[1]+t[1]}＋コミ${s.komi}＝${a[1]}`}}
+  const a=[t[0]+s.cap[0]+dead[1],t[1]+s.cap[1]+dead[0]+s.komi];return{a,txt:`黒 ${a[0]}目、白 ${t[1]+s.cap[1]+dead[0]}目＋コミ${s.komi}＝${a[1]}目`}}
+const GO_BASE={ar:1,side:['黒','白'],resign:1,unit:'取',
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  score:s=>s.cap,
+  moves(s){const o=[];if(s.ph==='mark'){o.push('agree','resume');for(let i=0;i<s.N*s.N;i++)if(s.b[i]>=0&&Math.random()<.02)o.push('d'+i);return o}
+    for(let i=0;i<s.N*s.N;i++)if(goTry(s,i))o.push(i);o.push('pass');return o},
+  play(s,m){if(m==='pass')return this.act(s,'pass');if(m==='agree'||m==='resume')return this.act(s,m);
+    if(typeof m==='string'&&m[0]==='d')return this.mark(s,+m.slice(1));
+    const R=goTry(s,m);if(!R)return 0;const p=s.turn;s.b=R.b;s.cap[p]+=R.cap.length;s.ko=R.ko;s.last=m;s.pass=0;s.turn=1-p;s.n=(s.n||0)+1;
+    s.msg=R.cap.length?`{${p}}が${R.cap.length}子取りました`:'';
+    if(s.n>s.N*s.N*4){s.over={w:-1};s.msg='手数が多すぎるため打ち切り（引き分け）'}
+    return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.ph==='mark')return this.mark(s,i);return this.play(s,i)},
+  acts(s){if(s.ph==='mark')return[{k:'agree',label:s.agr===s.turn?'':s.agr>=0?'同意して終局':'この判定で終局を提案',pri:1},{k:'resume',label:'対局を再開'}].filter(a=>a.label);return[{k:'pass',label:'パス'}]},
+  view(s,fr){return goView(s,fr)}};
+GM.go=Object.assign({},GO_BASE,{name:'囲碁',sub:'陣地の広さを競う',
+  opts:[{k:'n',label:'盤の大きさ',ch:[[9,'9路'],[13,'13路'],[19,'19路']],def:9},{k:'rule',label:'ルール',ch:[['jp','日本ルール（コミ6目半）'],['cn','中国ルール（コミ7目半）']],def:'jp'}],
+  rules:['黒が先手。交互に交点へ石を置きます。「パス」もできます。','相手の石の上下左右の空点（呼吸点）をすべて自分の石でふさぐと、その石を取れます。','呼吸点がなくなる所には打てません（相手の石を取れる場合を除く）。コウ（1子を取り返してすぐ取り返す手）は、別の所に1手打ってからでないと取り返せません。','2人が続けてパスすると終局の確認に入ります。死んでいる石をタップして指定し（もう一度タップで解除）、「この判定で終局を提案」→相手が「同意して終局」で終わります。相手が石の指定を変えると、提案は相手側からやり直しになります。','日本ルール：自分の地（囲んだ空点）＋アゲハマ（取った石と死に石）の多い方が勝ち。白にコミ6目半。セキの中の空点も地として数える簡易計算です。','中国ルール：盤上の自分の石＋地の多い方が勝ち。白にコミ7目半。','「対局を再開」で終局の確認をやめて打ち続けられます（再開した人の相手から打ちます）。'],
+  init(o){o=o||{};const N=+o.n||9,rule=o.rule==='cn'?'cn':'jp';return{N,rule,komi:rule==='cn'?7.5:6.5,b:Array(N*N).fill(-1),turn:0,cap:[0,0],ko:-1,pass:0,ph:'play',dead:[],agr:-1}},
+  mark(s,i){if(s.b[i]<0)return 0;const g=goGroup(s.b,s.N,i).st,on=s.dead.includes(i);s.dead=on?s.dead.filter(x=>!g.includes(x)):s.dead.concat(g.filter(x=>!s.dead.includes(x)));
+    s.agr=-1;s.msg='死に石の指定を変更しました';return 2},
+  act(s,k){const p=s.turn;
+    if(k==='pass'&&s.ph==='play'){s.pass=(s.pass||0)+1;s.ko=-1;s.last=-1;s.turn=1-p;s.msg=`{${p}}がパス`;
+      if(s.pass>=2){s.ph='mark';s.dead=[];s.agr=-1;s.msg='終局の確認：死に石をタップして指定してください'}return 2}
+    if(s.ph!=='mark')return 0;
+    if(k==='resume'){s.ph='play';s.pass=0;s.dead=[];s.agr=-1;s.turn=1-p;s.msg=`{${p}}が対局を再開しました`;return 2}
+    if(k==='agree'){if(s.agr>=0&&s.agr!==p){const R=goFinishScore(s);s.over={w:R.a[0]>R.a[1]?0:R.a[1]>R.a[0]?1:-1};s.msg=R.txt;return 2}
+      s.agr=p;s.turn=1-p;s.msg=`{${p}}が終局を提案。{${1-p}}は確認して「同意して終局」を押してください`;return 2}
+    return 0}});
+GM.jungo=Object.assign({},GO_BASE,{name:'純碁',sub:'盤上の石の数で勝負する囲碁',unit:'石',
+  opts:[{k:'n',label:'盤の大きさ',ch:[[7,'7路'],[9,'9路'],[13,'13路']],def:9}],
+  rules:['王銘琬九段が考案した、囲碁の入門向けルールです。黒が先手で、石の置き方・取り方は囲碁と同じです。','呼吸点がなくなる所には打てません（相手の石を取れる場合を除く）。コウはすぐには取り返せません。','2人が続けてパスすると終局。地もアゲハマも数えず、盤上に残っている自分の石の数が多い方の勝ち（同数は引き分け）。','死活の判定はありません。相手の死に石は終局前に実際に取っておく必要があります。','このアプリではコミはありません。'],
+  score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length),
+  init(o){o=o||{};const N=+o.n||9;return{N,b:Array(N*N).fill(-1),turn:0,cap:[0,0],ko:-1,pass:0,ph:'play',dead:[]}},
+  acts:()=>[{k:'pass',label:'パス'}],
+  act(s,k){if(k!=='pass')return 0;const p=s.turn;s.pass=(s.pass||0)+1;s.ko=-1;s.last=-1;s.turn=1-p;s.msg=`{${p}}がパス`;
+    if(s.pass>=2){const[a,b]=this.score(s);s.over={w:a>b?0:b>a?1:-1};s.msg=`黒 ${a}石、白 ${b}石`}return 2}});
+EXT_ORDER.push('go','jungo');
+PVX.go=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+pvLines(12,8,10,10,0,0,'rgba(59,158,255,.5)',.5);const m=['..........','...bw.....','..bwwb....','...bbw.w..','.....b....'];m.forEach((row,r)=>[...row].forEach((v,c)=>{if(v!=='.')o+=pvDisc(c*10+10,r*10+10,4.6,v==='b'?'pvB':'pvW')}));return o};
+PVX.jungo=()=>{let o='<rect width="120" height="80" fill="#14245e"/>'+pvLines(8,8,10,10,20,0,'rgba(59,158,255,.5)',.5);const m=['bbw.....','bww.w...','.bw.....','bbbw....'];m.forEach((row,r)=>[...row].forEach((v,c)=>{if(v!=='.')o+=pvDisc(c*10+30,r*10+20,4.6,v==='b'?'pvB':'pvW')}));return o};
+/* ---------- 連珠 ---------- */
+const RJ=15,RJD=[[0,1],[1,0],[1,1],[1,-1]];
+const rjAt=(b,r,c)=>r>=0&&r<RJ&&c>=0&&c<RJ?b[r*RJ+c]:-2;
+function rjRunCells(b,i,dr,dc,p){const r=i/RJ|0,c=i%RJ,o=[i];for(const k of[1,-1]){let rr=r+dr*k,cc=c+dc*k;while(rjAt(b,rr,cc)===p){o.push(rr*RJ+cc);rr+=dr*k;cc+=dc*k}}return o}
+const rjRun=(b,i,dr,dc,p)=>rjRunCells(b,i,dr,dc,p).length;
+const rjFive=(b,i,p)=>RJD.some(([dr,dc])=>{const n=rjRun(b,i,dr,dc,p);return p?n>=5:n===5});
+/* 方向ごとの「四」：完成点ごとに既存4石の組をキーにして数える（達四は1つ） */
+function rjFourKeys(b,i,dr,dc){const r=i/RJ|0,c=i%RJ,m=new Map();
+  for(let k=-4;k<=4;k++){if(!k)continue;const rr=r+dr*k,cc=c+dc*k;if(rjAt(b,rr,cc)!==-1)continue;const q=rr*RJ+cc;b[q]=0;
+    const run=rjRunCells(b,q,dr,dc,0);if(run.length===5&&run.includes(i)){const key=run.filter(x=>x!==q).sort((a,b)=>a-b).join(',');m.set(key,(m.get(key)||0)+1)}b[q]=-1}
+  return m}
+function rjThreeDir(b,i,dr,dc,dep){const r=i/RJ|0,c=i%RJ;
+  for(let k=-4;k<=4;k++){if(!k)continue;const rr=r+dr*k,cc=c+dc*k;if(rjAt(b,rr,cc)!==-1)continue;const q=rr*RJ+cc;b[q]=0;
+    let ok=false;for(const[key,n]of rjFourKeys(b,i,dr,dc))if(n>=2&&key.split(',').includes(String(q))){ok=true;break}
+    b[q]=-1;if(ok&&!rjForbid(b,q,dep+1))return true}
+  return false}
+function rjForbid(b,i,dep){dep=dep||0;if(b[i]!==-1)return'';b[i]=0;let res='';
+  if(rjFive(b,i,0))res='';
+  else if(RJD.some(([dr,dc])=>rjRun(b,i,dr,dc,0)>=6))res='長連';
+  else{let f=0;const fd=[];for(const[dr,dc]of RJD){const n=rjFourKeys(b,i,dr,dc).size;f+=n;fd.push(n)}
+    if(f>=2)res='四四';
+    else if(dep<3){let t=0;RJD.forEach(([dr,dc],k)=>{if(!fd[k]&&rjThreeDir(b,i,dr,dc,dep))t++});if(t>=2)res='三三'}}
+  b[i]=-1;return res}
+function rjOpen(s,i){const n=s.n||0,r=i/RJ|0,c=i%RJ,d=Math.max(Math.abs(r-7),Math.abs(c-7));return n===0?d===0:n===1?d===1:n===2?d<=2:true}
+GM.renju={name:'連珠',sub:'禁じ手のある五目並べ',ar:1,side:['黒','白'],resign:1,
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  rules:['15×15の交点に黒から交互に石を置き、縦・横・斜めに5つ並べたら勝ち。','黒は「ちょうど5つ」で勝ち。白は6つ以上（長連）でも勝ちです。','黒だけに禁じ手があります：三三（活三が同時に2つ）、四四（四が同時に2つ）、長連（6つ以上）。禁じ手の点には「×」が表示され、打てません（五ができる場合は禁じ手より五が優先）。','開始の決まり：1手目は天元（中央）、2手目は天元のまわり8点、3手目は天元を中心とした5×5の中に打ちます。','盤が埋まったら引き分け。','このアプリは基本ルールのみで、珠型の指定や5手目の2題打ちなどの公式な開局規定は行いません。'],
+  init:()=>({b:Array(RJ*RJ).fill(-1),turn:0,n:0}),
+  moves(s){const o=[];for(let i=0;i<RJ*RJ;i++)if(s.b[i]===-1&&rjOpen(s,i)&&!(s.turn===0&&rjForbid(s.b,i)))o.push(i);return o},
+  play(s,i){if(s.b[i]!==-1||!rjOpen(s,i))return 0;const p=s.turn;if(p===0){const f=rjForbid(s.b,i);if(f){s.msg=`そこは禁じ手（${f}）です`;return 1}}
+    s.b[i]=p;s.last=i;s.n++;s.msg='';
+    if(rjFive(s.b,i,p)){s.over={w:p};s.win=RJD.map(([dr,dc])=>rjRunCells(s.b,i,dr,dc,p)).find(x=>p?x.length>=5:x.length===5)}
+    else if(!s.b.includes(-1)){s.over={w:-1}}else s.turn=1-p;return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(!rjOpen(s,i)){s.msg=['1手目は天元（中央）に打ちます','2手目は天元のまわり8点に打ちます','3手目は中央5×5の中に打ちます'][s.n]||'';return 1}return this.play(s,i)},
+  view(s,fr){let g='';for(let k=0;k<RJ;k++)g+=`<path d="M.5 ${k+.5}H14.5M${k+.5} .5V14.5"/>`;
+    const stars=[[3,3],[3,11],[11,3],[11,11],[7,7]].map(([r,c])=>`<circle cx="${c+.5}" cy="${r+.5}" r=".11" fill="#3b9eff"/>`).join('');
+    const fb=!s.over&&s.turn===0?new Set(s.b.map((v,i)=>v===-1&&rjOpen(s,i)&&rjForbid(s.b,i)?i:-1).filter(i=>i>=0)):new Set();
+    const st=s.b.map((v,i)=>{const x=i%RJ+.5,y=(i/RJ|0)+.5;if(v<0)return`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/>`+(fb.has(i)?`<path d="M${x-.2} ${y-.2}l.4 .4m0-.4l-.4 .4" stroke="#ff4d6d" stroke-width=".07" pointer-events="none"/>`:'')+(!s.over&&(s.n||0)<3&&rjOpen(s,i)?xhint(x,y,.12):'');
+      return xstone(x,y,.45,v,(s.win&&s.win.includes(i)?' class="wn"':'')+(fr&&i===s.last?' class="pop"':''))}).join('');
+    const lm=s.last!=null?`<circle cx="${s.last%RJ+.5}" cy="${(s.last/RJ|0)+.5}" r=".12" fill="#ff4d6d" pointer-events="none"/>`:'';
+    return xsvg('0 0 15 15',`<rect width="15" height="15" rx=".3" fill="${XBG}"/><g stroke="${XLN}" stroke-width=".04">${g}</g>${stars}${st}${lm}`)}};
+/* ---------- ヘックス ---------- */
+const hexNb=(N,i)=>{const r=i/N|0,c=i%N,o=[];for(const[dr,dc]of[[0,1],[0,-1],[-1,0],[-1,1],[1,0],[1,-1]]){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)o.push(rr*N+cc)}return o};
+function hexWin(b,N,p){const Q=[],seen=new Set(),par=new Map();for(let k=0;k<N;k++){const i=p?k*N:k;if(b[i]===p){Q.push(i);seen.add(i);par.set(i,-1)}}
+  for(let h=0;h<Q.length;h++){const i=Q[h];if(p?i%N===N-1:(i/N|0)===N-1){const path=[];for(let x=i;x>=0;x=par.get(x))path.push(x);return path}
+    for(const n of hexNb(N,i))if(b[n]===p&&!seen.has(n)){seen.add(n);par.set(n,i);Q.push(n)}}return null}
+GM.hex={name:'ヘックス',sub:'六角形の盤で対辺をつなぐ',side:['赤','青'],resign:1,
+  ar:s=>{const N=s.N;return((N-1)*1.5+1.2)/((N-1)*.866+1.35)},
+  opts:[{k:'n',label:'盤の大きさ',ch:[[9,'9×9'],[11,'11×11（標準）'],[13,'13×13']],def:11}],
+  tok:g=>`<span class="tk" style="background:${C2[g]};border-radius:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)"></span>`,
+  rules:['赤が先手。交互に空いている六角形に自分の色を1つずつ置きます。','赤は上下の赤い辺、青は左右の青い辺を、自分の色のつながった道で結んだら勝ち。引き分けはありません。','スワップ（パイ）ルール：後手の青は最初の1手目だけ、通常の手のかわりに「スワップ」を選べます。赤の石が盤の対角線で折り返した位置の青い石に置きかわり、赤の手番になります。'],
+  init(o){const N=+(o&&o.n)||11;return{N,b:Array(N*N).fill(-1),turn:0,n:0}},
+  moves(s){const o=[];s.b.forEach((v,i)=>{if(v<0)o.push(i)});if(s.n===1&&s.turn===1)o.push('swap');return o},
+  play(s,m){const N=s.N,p=s.turn;if(m==='swap'){if(s.n!==1)return 0;const i=s.b.indexOf(0),r=i/N|0,c=i%N;s.b[i]=-1;s.b[c*N+r]=1;s.last=c*N+r;s.n++;s.turn=0;s.msg='{1}がスワップしました';return 2}
+    if(s.b[m]!==-1)return 0;s.b[m]=p;s.last=m;s.n++;s.msg='';const w=hexWin(s.b,N,p);if(w){s.over={w:p};s.win=w}else s.turn=1-p;return 2},
+  tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
+  acts:s=>s.n===1&&s.turn===1?[{k:'swap',label:'スワップ'}]:[],act(s,k){return this.play(s,k)},
+  view(s,fr){const N=s.N,R=.5774,P=i=>[(i%N)+(i/N|0)/2+.6,(i/N|0)*.866+.68];let o='';
+    const W=(N-1)*1.5+1.2,H=(N-1)*.866+1.36;
+    const c0=P(0),c1=P(N-1),c2=P(N*N-N),c3=P(N*N-1),off=(a,b,k)=>[a[0]+(a[0]-b[0])*k,a[1]+(a[1]-b[1])*k];
+    const ctr=[(c0[0]+c3[0])/2,(c0[1]+c3[1])/2],ex=p=>off(p,ctr,.12);
+    const e0=ex(c0),e1=ex(c1),e2=ex(c2),e3=ex(c3),cx=[(e0[0]+e1[0]+e2[0]+e3[0])/4,(e0[1]+e1[1]+e2[1]+e3[1])/4];
+    const tri=(a,b,col)=>`<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${cx[0]} ${cx[1]}Z" fill="${col}"/>`;
+    o+=tri(e0,e1,C2[0])+tri(e2,e3,C2[0])+tri(e0,e2,C2[1])+tri(e1,e3,C2[1]);
+    s.b.forEach((v,i)=>{const[x,y]=P(i);o+=`<path data-i="${i}" d="${hxPath(x,y,R*1.01)}" fill="${v<0?'#14245e':C2[v]}" stroke="#0a1230" stroke-width=".05"${fr&&i===s.last?' class="pop"':''}/>`;
+      if(s.win&&s.win.includes(i))o+=`<circle cx="${x}" cy="${y}" r=".14" fill="#fff" pointer-events="none"/>`});
+    if(s.last!=null&&!s.win){const[x,y]=P(s.last);o+=`<circle cx="${x}" cy="${y}" r=".12" fill="#fff" pointer-events="none"/>`}
+    return xsvg(`0 0 ${W.toFixed(2)} ${H.toFixed(2)}`,o)}};
+/* ---------- ツイクスト ---------- */
+const TWK=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+function twCross(a,b,c,d,N){if(a===c||a===d||b===c||b===d)return false;const P=i=>[i%N,i/N|0],[ax,ay]=P(a),[bx,by]=P(b),[cx,cy]=P(c),[dx,dy]=P(d);
+  const o=(px,py,qx,qy,rx,ry)=>Math.sign((qx-px)*(ry-py)-(qy-py)*(rx-px));
+  return o(ax,ay,bx,by,cx,cy)*o(ax,ay,bx,by,dx,dy)<0&&o(cx,cy,dx,dy,ax,ay)*o(cx,cy,dx,dy,bx,by)<0}
+const twOk=(s,i,p)=>{const N=s.N,r=i/N|0,c=i%N;if(s.b[i]!==-1)return false;if((r===0||r===N-1)&&(c===0||c===N-1))return false;return p?!(r===0||r===N-1):!(c===0||c===N-1)};
+function twWin(s,p){const N=s.N,adj=new Map();for(const[a,b,q]of s.L)if(q===p){(adj.get(a)||adj.set(a,[]).get(a)).push(b);(adj.get(b)||adj.set(b,[]).get(b)).push(a)}
+  const st=[],seen=new Set();s.b.forEach((v,i)=>{if(v===p&&(p?i%N===0:(i/N|0)===0)){st.push(i);seen.add(i)}});
+  while(st.length){const i=st.pop();if(p?i%N===N-1:(i/N|0)===N-1)return true;for(const n of adj.get(i)||[])if(!seen.has(n)){seen.add(n);st.push(n)}}return false}
+GM.twixt={name:'ツイクスト',sub:'ペグを橋でつなぐ',ar:1,side:['赤','黒'],resign:1,
+  opts:[{k:'n',label:'盤の大きさ',ch:[[24,'24×24（標準）'],[18,'18×18'],[12,'12×12']],def:24}],
+  tok:g=>`<span class="tk" style="background:${g?'#e8eefc':C2[0]};width:22px;height:22px"></span>`,
+  rules:['赤が先手。交互に空いている穴にペグを1本ずつ置きます。四隅には置けません。','赤は左右の端の列、黒は上下の端の行には置けません（相手側の陣地）。','自分のペグから桂馬跳び（縦2・横1）の位置に自分のペグがあると、自動で橋（リンク）がかかります。ただし、すでにある橋（どちらの色でも）と交差する橋はかけられません。','赤は上下、黒は左右の自分の陣地の行（列）を、橋でつながったペグの列で結んだら勝ち。','置ける場所がなくなったら引き分け。','スワップルール：黒は1手目だけ「スワップ」を選べます（赤のペグが対角線で折り返した位置の黒いペグになり、赤の手番になります）。','このアプリでは、橋を外したり手動でかけたりする操作はありません（かけられる橋はすべて自動でかかります）。'],
+  init(o){const N=+(o&&o.n)||24;return{N,b:Array(N*N).fill(-1),L:[],turn:0,n:0}},
+  moves(s){const o=[];for(let i=0;i<s.N*s.N;i++)if(twOk(s,i,s.turn))o.push(i);if(s.n===1&&s.turn===1)o.push('swap');return o},
+  link(s,i,p){const N=s.N,r=i/N|0,c=i%N;for(const[dr,dc]of TWK){const rr=r+dr,cc=c+dc;if(rr<0||rr>=N||cc<0||cc>=N)continue;const j=rr*N+cc;if(s.b[j]!==p)continue;
+    if(!s.L.some(([a,b])=>twCross(i,j,a,b,N)))s.L.push([i,j,p])}},
+  play(s,m){const N=s.N,p=s.turn;if(m==='swap'){if(s.n!==1)return 0;const i=s.b.indexOf(0),r=i/N|0,c=i%N;s.b[i]=-1;s.L=[];s.b[c*N+r]=1;s.last=c*N+r;s.n++;s.turn=0;s.msg='{1}がスワップしました';return 2}
+    if(!twOk(s,m,p))return 0;s.b[m]=p;s.last=m;s.n++;s.msg='';this.link(s,m,p);
+    if(twWin(s,p)){s.over={w:p};return 2}
+    s.turn=1-p;if(!this.moves(s).filter(x=>x!=='swap').length){s.over={w:-1};s.msg='置ける場所がなくなりました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(!twOk(s,i,s.turn)){if(s.b[i]===-1){s.msg='そこには置けません';return 1}return 0}return this.play(s,i)},
+  acts:s=>s.n===1&&s.turn===1?[{k:'swap',label:'スワップ'}]:[],act(s,k){return this.play(s,k)},
+  view(s,fr){const N=s.N,P=i=>[i%N+.5,(i/N|0)+.5],col=p=>p?'#e8eefc':C2[0];let o=`<rect width="${N}" height="${N}" rx=".4" fill="${XBG}"/>`;
+    o+=`<g stroke-width=".12" stroke-linecap="round"><path d="M1.5 1H${N-1.5}M1.5 ${N-1}H${N-1.5}" stroke="${C2[0]}"/><path d="M1 1.5V${N-1.5}M${N-1} 1.5V${N-1.5}" stroke="#e8eefc"/></g>`;
+    for(const[a,b,p]of s.L){const[x1,y1]=P(a),[x2,y2]=P(b);o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(p)}" stroke-width=".16" stroke-linecap="round"/>`}
+    for(let i=0;i<N*N;i++){const[x,y]=P(i),r=i/N|0,c=i%N;if((r===0||r===N-1)&&(c===0||c===N-1))continue;const v=s.b[i];
+      o+=v<0?`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/><circle cx="${x}" cy="${y}" r=".1" fill="rgba(207,227,255,.45)" pointer-events="none"/>`:`<circle data-i="${i}" cx="${x}" cy="${y}" r=".34" fill="${col(v)}" stroke="#0a1230" stroke-width=".06"${fr&&i===s.last?' class="pop"':''}/>`}
+    if(s.last!=null){const[x,y]=P(s.last);o+=`<circle cx="${x}" cy="${y}" r=".12" fill="#3b9eff" pointer-events="none"/>`}
+    return xsvg(`0 0 ${N} ${N}`,o)}};
+EXT_ORDER.push('renju','hex','twixt');
+PVX.renju=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+pvLines(12,8,10,10,0,0,'rgba(59,158,255,.5)',.5);[[3,4,'b'],[3,5,'w'],[4,5,'b'],[5,6,'b'],[4,6,'w'],[2,3,'w'],[6,7,'b']].forEach(([r,c,v])=>o+=pvDisc(c*10+10,r*10,4.6,v==='b'?'pvB':'pvW'));return o+'<path d="M84 26l6 6m0-6-6 6" stroke="#ff4d6d" stroke-width="1.6"/>'};
+PVX.hex=()=>{let o='<rect width="120" height="80" fill="#0a1433"/>';for(let r=0;r<7;r++)for(let c=0;c<7;c++){const x=10+c*12+r*6,y=10+r*10.4;const v=(r*7+c)%5===0?C2[0]:(r*3+c)%7===0?C2[1]:'#14245e';o+=`<path d="${hxPath(x,y,6.6)}" fill="${v}" stroke="#0a1230" stroke-width="1"/>`}return o};
+PVX.twixt=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>';for(let r=0;r<8;r++)for(let c=0;c<12;c++)o+=`<circle cx="${c*10+5}" cy="${r*10+5}" r="1" fill="rgba(207,227,255,.45)"/>`;
+  const pg=[[1,2,0],[3,3,0],[5,4,0],[2,6,1],[3,8,1],[4,10,1]];o+=`<g stroke-width="2.4" stroke-linecap="round"><path d="M25 15L35 35L45 55" stroke="${C2[0]}"/><path d="M65 25L85 35L105 45" stroke="#e8eefc"/></g>`;pg.forEach(([r,c,p])=>o+=`<circle cx="${c*10+5}" cy="${r*10+5}" r="3.6" fill="${p?'#e8eefc':C2[0]}"/>`);return o};
+/* ---------- ペンタゴ ---------- */
+const PG_Q=[[0,0],[0,3],[3,0],[3,3]];
+function pgRot(b,q,cw){const[r0,c0]=PG_Q[q],o=b.slice(),mv=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const fr=cw?[2-c,r]:[c,2-r],from=(r0+fr[0])*6+c0+fr[1],to=(r0+r)*6+c0+c;o[to]=b[from];if(b[from]>=0)mv.push([from,to])}return{b:o,mv}}
+function pgFive(b,p){const L=[];for(let r=0;r<6;r++)for(let c=0;c<6;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const cells=[];for(let k=0;k<5;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>5||cc<0||cc>5)break;cells.push(rr*6+cc)}if(cells.length===5&&cells.every(i=>b[i]===p))L.push(...cells)}return L.length?[...new Set(L)]:null}
+GM.pentago={name:'ペンタゴ',sub:'置いて回して5つ並べる',ar:1,side:['黒','白'],resign:1,
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  rules:['黒が先手。6×6の盤は回転できる4つの3×3ブロックでできています。','手番では①空いているマスに自分の玉を1つ置き、②どれか1つのブロックを右か左に90度回します（回転は必須。空のブロックでもかまいません）。','縦・横・斜めに5つ並べたら勝ち。玉を置いた時点で5つ並んだ場合は、回さずにそのまま勝ちです。','回した結果、両者が同時に5つ並んだら引き分け。盤が埋まっても決着しなければ引き分け。','操作：マスをタップして玉を置き、表示される矢印で回すブロックと向きを選びます（置いた玉をもう一度タップすると置き直せます）。'],
+  init:()=>({b:Array(36).fill(-1),turn:0,pend:null}),
+  moves(s){const o=[];s.b.forEach((v,i)=>{if(v<0)for(let q=0;q<4;q++)for(const d of[0,1])o.push([i,q,d])});return o},
+  play(s,m){const[i,q,d]=m,p=s.turn;if(s.b[i]!==-1)return 0;const b=s.b.slice();b[i]=p;
+    const f0=pgFive(b,p);if(f0){s.pend=null;s.mv=null;s.last=i;s.b=b;s.over={w:p};s.win=f0;s.msg='置いた時点で5つ並びました';return 2}
+    if(q==null)return 0;s.pend=null;
+    const R=pgRot(b,q,!!d);s.b=R.b;s.rot=[q,d];s.mv=null;s.lastQ=q;
+    const ri=R.mv.find(x=>x[0]===i);s.last=ri?ri[1]:i;
+    const a=pgFive(s.b,p),c=pgFive(s.b,1-p);s.msg='';
+    if(a&&c){s.over={w:-1};s.win=a.concat(c);s.msg='両者が同時に5つ並びました'}else if(a||c){s.over={w:a?p:1-p};s.win=a||c}
+    else if(!s.b.includes(-1)){s.over={w:-1};s.msg='盤が埋まりました'}else s.turn=1-p;return 2},
+  tap(s,ev){const a=ev.target.closest('[data-a]');if(a&&s.pend!=null){const[q,d]=a.dataset.a.split(',').map(Number);return this.play(s,[s.pend,q,d])}
+    const i=idx(ev);if(i<0)return 0;if(s.pend===i){s.pend=null;return 1}if(s.b[i]!==-1)return 0;
+    const b=s.b.slice();b[i]=s.turn;if(pgFive(b,s.turn))return this.play(s,[i]);s.pend=i;return 1},
+  view(s,fr){let o=`<rect x="-.95" y="-.95" width="7.9" height="7.9" rx=".5" fill="#0a1230"/>`;
+    PG_Q.forEach(([r0,c0],q)=>{const x=c0+(c0?.08:-.08),y=r0+(r0?.08:-.08);o+=`<rect x="${x}" y="${y}" width="3" height="3" rx=".25" fill="${s.lastQ===q&&!s.over?'#1d3a8a':'#14245e'}" stroke="rgba(59,158,255,.6)" stroke-width=".04"/>`});
+    const P=i=>{const r=i/6|0,c=i%6;return[c+.5+(c>2?.08:-.08),r+.5+(r>2?.08:-.08)]};
+    for(let i=0;i<36;i++){const[x,y]=P(i),v=s.pend===i?s.turn:s.b[i];o+=`<circle data-i="${i}" cx="${x}" cy="${y}" r=".42" fill="${v<0?'#0a1433':`url(#g${v})`}"${v<0?' stroke="rgba(59,158,255,.35)" stroke-width=".03"':''}${s.win&&s.win.includes(i)?' class="wn"':''}${s.pend===i?' opacity=".75"':''}/>`;
+      if(i===s.last&&!s.pend)o+=xlast(x,y,.1)}
+    if(s.pend!=null&&!s.over){const arr=(x,y,q,d,rot)=>`<g data-a="${q},${d}" transform="translate(${x} ${y})"><circle r=".42" fill="${XHI}"/><path d="M-.2 .08A.22 .22 0 1 1 .18 .12" fill="none" stroke="#021029" stroke-width=".07" transform="${d?'':'scale(-1 1)'} rotate(${rot})"/><path d="M.12 .24L.28 .1L.06 .02Z" fill="#021029" transform="${d?'':'scale(-1 1)'} rotate(${rot})"/></g>`;
+      o+=arr(-.45,.9,0,0,0)+arr(.9,-.45,0,1,0)+arr(5.1,-.45,1,0,0)+arr(6.45,.9,1,1,0)+arr(-.45,5.1,2,1,0)+arr(.9,6.45,2,0,0)+arr(5.1,6.45,3,1,0)+arr(6.45,5.1,3,0,0)}
+    return xsvg('-1 -1 8 8',o)}};
+/* ---------- クアルト ---------- */
+const QT_L=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+function qtLine(b){for(const L of QT_L){if(L.some(i=>b[i]<0))continue;const a=L.map(i=>b[i]);const and=a.reduce((x,y)=>x&y,15),nor=a.reduce((x,y)=>x|y,0);if(and||(~nor&15))return L}return null}
+function qtPiece(x,y,v,r){const tall=v&1,dark=v&2,sq=v&4,hol=v&8,R=r*(tall?1:.72),fill=dark?'#3b9eff':'#ffd9a0',st=dark?'#bfe0ff':'#8a5a24';
+  const sh=sq?`<rect x="${x-R}" y="${y-R}" width="${2*R}" height="${2*R}" rx="${R*.18}" fill="${fill}" stroke="${st}" stroke-width="${R*.12}"/>`:`<circle cx="${x}" cy="${y}" r="${R}" fill="${fill}" stroke="${st}" stroke-width="${R*.12}"/>`;
+  return sh+(hol?`<circle cx="${x}" cy="${y}" r="${R*.42}" fill="#0a1230" stroke="${st}" stroke-width="${R*.08}"/>`:'')+(tall?`<circle cx="${x}" cy="${y}" r="${R*.16}" fill="${st}" opacity="${hol?0:.8}"/>`:'')}
+GM.quarto={name:'クアルト',sub:'相手が選んだ駒で4つそろえる',ar:4/5.9,side:['先手','後手'],
+  tok:g=>`<span class="tk" style="background:${g?'#ffd9a0':'#3b9eff'};border-radius:7px"></span>`,
+  rules:['駒は16個。どれも「背が高い/低い」「色が濃い/薄い」「四角/丸」「穴あり/なし」の4つの特徴の組み合わせで、すべて形が違います（どちらのプレイヤーの駒でもありません）。','先手がまず、残りの駒から1つ選んで後手に渡します。渡された人はそれを空いているマスに置き、次に相手が置く駒を選んで渡します。これをくり返します。','縦・横・斜めの4マスに、どれか1つの特徴が共通する4つの駒をそろえた人の勝ち（相手が渡した駒を置いてそろえます）。','盤が埋まってもそろわなければ引き分け。','このアプリの表示：背の高い駒は大きく、中央に点があります。'],
+  init:()=>({b:Array(16).fill(-1),turn:0,ph:'give',hand:-1,used:[]}),
+  moves(s){if(s.ph==='give')return[...Array(16).keys()].filter(v=>!s.used.includes(v)&&v!==s.hand);return s.b.map((v,i)=>v<0?i:-1).filter(i=>i>=0)},
+  play(s,m){const p=s.turn;if(s.ph==='give'){if(s.used.includes(m))return 0;s.hand=m;s.used.push(m);s.ph='place';s.turn=1-p;s.msg=`{${p}}が駒を渡しました。{${1-p}}が置きます`;return 2}
+    if(s.b[m]!==-1)return 0;s.b[m]=s.hand;s.hand=-1;s.last=m;s.msg='';const L=qtLine(s.b);
+    if(L){s.over={w:p};s.win=L;s.msg='4つの特徴がそろいました'}else if(!s.b.includes(-1)){s.over={w:-1}}else{s.ph='give';s.msg=`{${p}}が次に相手が置く駒を選びます`}return 2},
+  tap(s,ev){const pc=ev.target.closest('[data-c]');if(pc&&s.ph==='give')return this.play(s,+pc.dataset.c);const i=idx(ev);if(i>=0&&s.ph==='place')return this.play(s,i);return 0},
+  view(s,fr){let o=`<rect x="0" y="0" width="4" height="4" rx=".4" fill="#0a1230"/>`;
+    for(let i=0;i<16;i++){const x=i%4+.5,y=(i/4|0)+.5,v=s.b[i];o+=`<circle data-i="${i}" cx="${x}" cy="${y}" r=".44" fill="#14245e" stroke="${s.win&&s.win.includes(i)?'#ffd24a':'rgba(59,158,255,.45)'}" stroke-width="${s.win&&s.win.includes(i)?.07:.03}"/>`;
+      if(v>=0)o+=`<g pointer-events="none"${fr&&i===s.last?' class="pop"':''}>${qtPiece(x,y,v,.36)}</g>`;else if(s.ph==='place'&&!s.over)o+=xhint(x,y,.08)}
+    o+=`<text x="2" y="4.45" text-anchor="middle" font-size=".26" font-weight="800" fill="#cfe3ff">${s.over?'':s.ph==='give'?'相手に渡す駒を選んでください':'渡された駒（右下）を置くマスを選んでください'}</text>`;
+    for(let v=0;v<16;v++){const x=(v%8)*.5+.25,y=4.85+(v/8|0)*.5;if(s.used.includes(v)&&v!==s.hand)continue;
+      o+=`<g data-c="${v}"${v===s.hand?' opacity=".35"':''}><rect x="${x-.24}" y="${y-.24}" width=".48" height=".48" fill="transparent"/>${qtPiece(x,y,v,.2)}</g>`}
+    if(s.hand>=0)o+=`<g transform="translate(3.55 3.55)" pointer-events="none"><circle r=".34" fill="#1d3a8a" stroke="#ffd24a" stroke-width=".04"/>${qtPiece(0,0,s.hand,.24)}</g>`;
+    return xsvg('0 0 4 5.9',o)}};
+/* ---------- 量子三目並べ ---------- */
+const QX_L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function qxCycle(q,a,b){const par=[...Array(9).keys()],f=x=>par[x]===x?x:(par[x]=f(par[x]));for(const k of q){par[f(k.a)]=f(k.b)}return f(a)===f(b)}
+function qxCollapse(s,n,x){const Q=[[n,x]];while(Q.length){const[m,c]=Q.shift();const k=s.q.findIndex(z=>z.n===m);if(k<0)continue;const mk=s.q[k];s.q.splice(k,1);if(s.cl[c])continue;s.cl[c]={p:mk.p,n:mk.n};
+  for(const o of s.q)if(o.a===c||o.b===c)Q.push([o.n,o.a===c?o.b:o.a])}}
+GM.qttt={name:'量子三目並べ',sub:'重ね合わせのまるばつ',ar:1,side:['×','○'],unit:'点',
+  tok:XO,
+  rules:['×が先手。手番では、まだ確定していない2つのマスに「量子の印」（例：×₁）を同時に書きます。数字は何手目かを表します。','同じ印が入っている2マスは「もつれ」でつながります。もつれが輪（サイクル）になったら「観測」が起こります。','輪を作った人の相手が、輪を作った手の印をどちらのマスに確定させるかを選びます。すると連鎖的に、輪に関わる印がすべてどちらかのマスに確定します。','確定した印（大きな記号）で縦・横・斜めに3つそろえたら勝ち。同時に両者がそろった場合は、そろった列の中の最大の数字が小さい方の勝ち（1点対½点）です。','確定していないマスが1つ以下になって決着しなければ引き分け。'],
+  init:()=>({cl:Array(9).fill(null),q:[],n:1,turn:0,ph:'move',pick:null}),
+  score:s=>s.pts||[0,0],
+  moves(s){if(s.ph==='col'){const k=s.q.find(z=>z.n===s.cm);return[k.a,k.b]}const o=[];for(let a=0;a<9;a++)for(let b=a+1;b<9;b++)if(!s.cl[a]&&!s.cl[b])o.push([a,b]);return o},
+  play(s,m){const p=s.turn;s.pick=null;
+    if(s.ph==='col'){const k=s.q.find(z=>z.n===s.cm);if(!k||(m!==k.a&&m!==k.b))return 0;qxCollapse(s,s.cm,m);s.ph='move';s.cm=null;s.msg=`{${p}}が観測しました`;s.last=m;return this.judge(s)}
+    const[a,b]=m;if(a===b||s.cl[a]||s.cl[b])return 0;const cyc=qxCycle(s.q,a,b);s.q.push({p,n:s.n,a,b});s.last=null;s.n++;
+    if(cyc){s.ph='col';s.cm=s.n-1;s.turn=1-p;s.msg=`もつれが輪になりました。{${1-p}}が${p?'○':'×'}${s.n-1}をどちらのマスに確定させるか選びます`;return 2}
+    s.turn=1-p;s.msg='';return 2},
+  judge(s){const best=[99,99];for(const L of QX_L){const c=L.map(i=>s.cl[i]);if(c.every(x=>x&&x.p===c[0].p)){const mx=Math.max(...c.map(x=>x.n));best[c[0].p]=Math.min(best[c[0].p],mx);s.win=(s.win||[]).concat(L)}}
+    if(best[0]<99||best[1]<99){const w=best[0]<best[1]?0:1;s.over={w};s.pts=best[0]<99&&best[1]<99?(w?[.5,1]:[1,.5]):(w?[0,1]:[1,0]);if(best[0]<99&&best[1]<99)s.msg='両者がそろいました。最大の数字が小さい方の勝ち';return 2}
+    if(s.cl.filter(x=>!x).length<=1){s.over={w:-1};s.msg='確定していないマスが残り1つ以下になりました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.ph==='col')return this.play(s,i);if(s.cl[i])return 0;
+    if(s.pick==null){s.pick=i;return 1}if(s.pick===i){s.pick=null;return 1}return this.play(s,[s.pick,i])},
+  view(s,fr){const sym=(p,n,x,y,sz,col)=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${col||C2[p]}">${p?'○':'×'}<tspan font-size="${sz*.55}" dy="${sz*.25}">${n}</tspan></text>`;
+    const cand=s.ph==='col'?(k=>k?[k.a,k.b]:[])(s.q.find(z=>z.n===s.cm)):[];let o=`<rect width="3" height="3" rx=".12" fill="#3b9eff"/>`;
+    for(let i=0;i<9;i++){const x=i%3,y=i/3|0,c=s.cl[i],hl=s.pick===i||cand.includes(i);o+=`<rect data-i="${i}" x="${x+.03}" y="${y+.03}" width=".94" height=".94" rx=".08" fill="${hl?'#1d3a8a':s.win&&s.win.includes(i)?'#24408f':'#0f1b4a'}"${hl?' stroke="#ffd24a" stroke-width=".04"':''}/>`;
+      if(c)o+=`<g${fr&&s.last===i?' class="pop"':''}>${sym(c.p,c.n,x+.47,y+.5,.62)}</g>`;
+      else{const ms=s.q.filter(k=>k.a===i||k.b===i).sort((a,b)=>a.n-b.n);ms.forEach((k,j)=>{o+=sym(k.p,k.n,x+.2+(j%3)*.29,y+.2+(j/3|0)*.29,.2,k.n===s.cm?'#ffd24a':null)})}}
+    return xsvg('0 0 3 3',o)}};
+EXT_ORDER.push('pentago','quarto','qttt');
+PVX.pentago=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(const[x,y]of[[22,4],[61,4],[22,42],[61,42]])o+=`<rect x="${x}" y="${y}" width="36" height="34" rx="4" fill="#14245e" stroke="rgba(59,158,255,.6)"/>`;
+  const m=['..b.w.','.bw...','..b.bw','.w.b..'];m.forEach((row,r)=>[...row].forEach((v,c)=>{const x=28+c*12.5+(c>2?4:0),y=10+r*16+(r>1?6:0);o+=v==='.'?`<circle cx="${x}" cy="${y}" r="4.4" fill="#0a1433"/>`:pvDisc(x,y,4.6,v==='b'?'pvB':'pvW')}));return o};
+PVX.quarto=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<4;r++)for(let c=0;c<4;c++)o+=`<circle cx="${34+c*17}" cy="${10+r*20}" r="7.6" fill="#14245e"/>`;
+  [[0,0,1],[0,2,6],[1,1,13],[2,3,10],[3,0,7],[2,1,4]].forEach(([r,c,v])=>o+=qtPiece(34+c*17,10+r*20,v,6.4));return o};
+PVX.qttt=()=>`<rect width="120" height="80" fill="#0f1b4a"/><g stroke="#3b9eff" stroke-width="2.4"><path d="M50 6V74M74 6V74M28 29H96M28 52H96"/></g><g font-weight="800" text-anchor="middle" font-family="system-ui"><text x="39" y="24" font-size="15" fill="${C2[0]}">×<tspan font-size="8">1</tspan></text><text x="62" y="47" font-size="9" fill="${C2[1]}">○2 ×3</text><text x="86" y="70" font-size="15" fill="${C2[1]}">○<tspan font-size="8">4</tspan></text><text x="39" y="68" font-size="9" fill="${C2[0]}">×1 ○2</text></g>`;
+/* ---------- アマゾンズ ---------- */
+const amRay=(b,i,f)=>{const r=i/10|0,c=i%10,o=[];for(const[dr,dc]of D8){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<10&&cc>=0&&cc<10){const j=rr*10+cc;if(b[j]!==-1&&j!==f)break;o.push(j);rr+=dr;cc+=dc}}return o};
+const amCan=(b,p)=>b.some((v,i)=>v===p&&D8.some(([dr,dc])=>{const r=(i/10|0)+dr,c=i%10+dc;return r>=0&&r<10&&c>=0&&c<10&&b[r*10+c]===-1}));
+const gridAnim=(n,ox,oy)=>i=>[i%n+(ox||.5),(i/n|0)+(oy||.5)];
+GM.amazons={name:'アマゾンズ',sub:'動いて矢を放ち、閉じこめる',ar:1,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♛</span>`,
+  rules:['白が先手。10×10の盤で、各自4体のアマゾン（クイーンの形）を使います。','手番では①自分のアマゾン1体をチェスのクイーンのように縦・横・斜めに何マスでも動かし、②移動したアマゾンから同じくクイーンの動きで「矢」を放ちます。矢が刺さったマスは以後ふさがります（移動元のマスにも放てます）。','アマゾンも矢も、他のアマゾンや矢を飛び越えることはできません。駒が取られることはありません。','自分の手番に動けるアマゾンがない人の負け（＝最後に手を指した人の勝ち）。','操作：アマゾン→移動先→矢を放つマスの順にタップ。矢を放つ前なら移動元をタップして選び直せます。'],
+  init(){const b=Array(100).fill(-1);for(const i of[60,93,96,69])b[i]=0;for(const i of[30,3,6,39])b[i]=1;return{b,turn:0,sel:null,pend:null}},
+  moves(s){const o=[],p=s.turn;s.b.forEach((v,f)=>{if(v!==p)return;for(const t of amRay(s.b,f,-1)){const b=s.b.slice();b[f]=-1;b[t]=p;for(const a of amRay(b,t,-1))o.push([f,t,a])}});return o},
+  play(s,[f,t,a]){const p=s.turn;if(s.b[f]!==p||!amRay(s.b,f,-1).includes(t))return 0;const b=s.b.slice();b[f]=-1;b[t]=p;if(!amRay(b,t,-1).includes(a))return 0;b[a]=2;
+    s.b=b;s.sel=null;s.pend=null;s.last=[f,t,a];s.mv=[[f,t]];s.turn=1-p;s.msg='';if(!amCan(s.b,1-p)){s.over={w:p};s.msg=`{${1-p}}は動けるアマゾンがありません`}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const p=s.turn;
+    if(s.pend){const{f,t}=s.pend;if(i===t){return 0}const b=s.b.slice();b[f]=-1;b[t]=p;if(amRay(b,t,-1).includes(i))return this.play(s,[f,t,i]);s.pend=null;s.sel=null;if(s.b[i]===p){s.sel=i}return 1}
+    if(s.sel!=null&&amRay(s.b,s.sel,-1).includes(i)){s.pend={f:s.sel,t:i};return 1}
+    if(s.b[i]===p){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const[x,y]=gridAnim(10)(flip?99-i:i);return[x,y]})},
+  view(s,fr,flip){const V=i=>flip?99-i:i,P=i=>[V(i)%10+.5,(V(i)/10|0)+.5];const b=s.b.slice();let tg=[];
+    if(s.pend){b[s.pend.f]=-1;b[s.pend.t]=s.turn;tg=amRay(b,s.pend.t,-1)}else if(s.sel!=null)tg=amRay(b,s.sel,-1);let o='';
+    for(let i=0;i<100;i++){const[x,y]=P(i),r=i/10|0,c=i%10;o+=`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;
+      if(s.last&&s.last.slice(0,2).includes(i))o+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="rgba(59,158,255,.28)" pointer-events="none"/>`;
+      const v=b[i];if(v===2)o+=`<g pointer-events="none"${fr&&s.last&&s.last[2]===i?' class="pop"':''}><rect x="${x-.36}" y="${y-.36}" width=".72" height=".72" rx=".12" fill="#ff4d6d" opacity=".85"/><path d="M${x-.2} ${y-.2}l.4 .4m0-.4l-.4 .4" stroke="#0a1230" stroke-width=".09"/></g>`;
+      else if(v>=0)o+=`<g data-at="${i}" pointer-events="none"><text x="${x}" y="${y+.04}" class="gl" font-size=".8" text-anchor="middle" dominant-baseline="central" fill="${v?'#070b1c':'#f4f8ff'}" stroke="${v?'#3b9eff':'#000'}" stroke-width=".03">♛</text></g>`;
+      if(i===s.sel||(s.pend&&i===s.pend.t))o+=xsel(x,y,.44);if(tg.includes(i))o+=s.pend?`<circle class="hn" cx="${x}" cy="${y}" r=".14" style="fill:#ff4d6d"/>`:xhint(x,y,.14)}
+    return xsvg('0 0 10 10',o)}};
+/* ---------- ラインズオブアクション ---------- */
+function loaMoves(b,p){const o=[];for(let i=0;i<64;i++){if(b[i]!==p)continue;const r=i>>3,c=i&7;
+  for(const[dr,dc]of D8){let n=1;for(const k of[1,-1]){let rr=r+dr*k,cc=c+dc*k;while(rr>=0&&rr<8&&cc>=0&&cc<8){if(b[rr*8+cc]>=0)n++;rr+=dr*k;cc+=dc*k}}
+    let rr=r,cc=c,ok=true;for(let k=1;k<=n;k++){rr+=dr;cc+=dc;if(rr<0||rr>7||cc<0||cc>7){ok=false;break}const v=b[rr*8+cc];if(k<n&&v===1-p){ok=false;break}if(k===n&&v===p){ok=false;break}}
+    if(ok)o.push([i,rr*8+cc])}}return o}
+function loaConn(b,p){const st=[],seen=new Set();let tot=0;b.forEach((v,i)=>{if(v===p){tot++;if(!st.length){st.push(i);seen.add(i)}}});
+  while(st.length){const i=st.pop(),r=i>>3,c=i&7;for(const[dr,dc]of D8){const rr=r+dr,cc=c+dc;if(rr<0||rr>7||cc<0||cc>7)continue;const j=rr*8+cc;if(b[j]===p&&!seen.has(j)){seen.add(j);st.push(j)}}}return tot>0&&seen.size===tot}
+GM.loa={name:'ラインズオブアクション',sub:'自分の駒をひとかたまりにする',ar:1,sided:2,side:['黒','白'],resign:1,
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  rules:['黒が先手。駒は縦・横・斜めのどれかの方向に、その列（線）上にある駒の数（敵味方の合計、動かす駒も含む）とちょうど同じマス数だけ動きます。','自分の駒は飛び越えられますが、相手の駒は飛び越えられません。移動先に相手の駒があれば取れます。自分の駒のある所には止まれません。','自分の駒すべてを縦・横・斜めでつながった1つのかたまりにしたら勝ち（駒が1つだけでも1つのかたまり）。','1手で両者が同時にひとかたまりになったら引き分け（国際大会のルール）。','動ける手がないときはパスになります。同じ局面が同じ手番で3回現れたら引き分け。'],
+  init(){const b=Array(64).fill(-1);for(let k=1;k<7;k++){b[k]=0;b[56+k]=0;b[k*8]=1;b[k*8+7]=1}const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
+  moves(s){return loaMoves(s.b,s.turn)},
+  play(s,[f,t]){const p=s.turn,q=1-p;if(!loaMoves(s.b,p).some(m=>m[0]===f&&m[1]===t))return 0;const cap=s.b[t]===q;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg=cap?`{${p}}が取りました`:'';
+    const a=loaConn(s.b,p),c=loaConn(s.b,q);if(a&&c){s.over={w:-1};s.msg='両者が同時にひとかたまりになりました';return 2}if(a||c){s.over={w:a?p:q};s.msg='ひとかたまりになりました';return 2}
+    s.turn=q;if(!loaMoves(s.b,q).length){s.turn=p;s.msg=`{${q}}は動けないのでパス`}
+    if(repInc(s,hkey(s.b,s.turn))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.sel!=null){const m=loaMoves(s.b,s.turn).find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.b[i]===s.turn){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>gridAnim(8)(flip?63-i:i))},
+  view(s,fr,flip){const V=i=>flip?63-i:i,P=i=>[V(i)%8+.5,(V(i)>>3)+.5],tg=s.sel!=null?loaMoves(s.b,s.turn).filter(m=>m[0]===s.sel).map(m=>m[1]):[];let o='';
+    for(let i=0;i<64;i++){const[x,y]=P(i),r=i>>3,c=i&7;o+=`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;
+      if(s.last&&s.last.includes(i))o+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="rgba(59,158,255,.28)" pointer-events="none"/>`}
+    for(let i=0;i<64;i++){const[x,y]=P(i),v=s.b[i];if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xstone(x,y,.4,v)}</g>`;if(i===s.sel)o+=xsel(x,y,.45);if(tg.includes(i))o+=v>=0?xring(x,y,.42):xhint(x,y,.14)}
+    return xsvg('0 0 8 8',o)}};
+/* ---------- スラカルタ ---------- */
+const SK_C=(()=>{const mk=(a,b)=>{const L=[];for(let k=0;k<6;k++)L.push([a,k]);for(let k=0;k<6;k++)L.push([k,5-b]);for(let k=5;k>=0;k--)L.push([5-a,k]);for(let k=5;k>=0;k--)L.push([k,b]);return L.map(([r,c])=>r*6+c)};return[mk(1,1),mk(2,2)]})();
+/* 円周上を進んで取る手：ループを1回以上通ること */
+function skCaps(b,i,p){const out=new Set();for(const C of SK_C){const L=C.length;for(let st=0;st<L;st++){if(C[st]!==i)continue;for(const d of[1,-1]){let k=st,loops=0;
+  for(let n=0;n<L;n++){const nk=(k+d+L)%L;if(d>0?nk%6===0:k%6===0)loops++;k=nk;const j=C[k];if(j===i)continue;const v=b[j];if(v===-1)continue;if(v!==p&&loops>0)out.add(j);break}}}}return[...out]}
+function skMoves(b,p){const o=[];b.forEach((v,i)=>{if(v!==p)return;const r=i/6|0,c=i%6;for(const[dr,dc]of D8){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<6&&cc>=0&&cc<6&&b[rr*6+cc]===-1)o.push([i,rr*6+cc])}for(const j of skCaps(b,i,p))o.push([i,j,1])});return o}
+GM.surakarta={name:'スラカルタ',sub:'円を回りこんで取る',ar:1,sided:2,side:['赤','青'],unit:'個',resign:1,
+  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
+  rules:['赤が先手。各自12個の駒を、手前の2列に並べて始めます。','移動：駒を縦・横・斜めのとなりの空いている点へ1つ進めます。','取る：盤の四隅の円（ループ）につながる線にそって駒を走らせ、少なくとも1回ループを通ってから、最初にぶつかった相手の駒を取れます。途中に駒（自分の駒も）があるとそこで止まります。動かす駒がもともといた点は通過できます。','相手の駒を全部取ったら勝ち。','このアプリの補足：同じ局面が3回現れるか、双方50手ずつ取りがなければ終了し、残りの駒が多い方の勝ち（同数は引き分け）。'],
+  score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length),
+  init(){const b=Array(36).fill(-1);for(let k=0;k<12;k++){b[k]=1;b[24+k]=0}const s={b,turn:0,sel:null,quiet:0};repInc(s,hkey(b,0));return s},
+  moves(s){return skMoves(s.b,s.turn)},
+  play(s,m){const p=s.turn,q=1-p,[f,t]=m;const ok=skMoves(s.b,p).find(x=>x[0]===f&&x[1]===t);if(!ok)return 0;const cap=s.b[t]===q;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg=cap?`{${p}}が取りました`:'';s.quiet=cap?0:(s.quiet||0)+1;
+    const n=this.score(s);if(!n[q]){s.over={w:p};return 2}s.turn=q;
+    const r=repInc(s,hkey(s.b,q)),end=r>=3?'同じ局面が3回現れました':s.quiet>=100?'双方50手ずつ取りがありませんでした':!skMoves(s.b,q).length?`{${q}}は動けません`:'';
+    if(end){s.over={w:n[0]>n[1]?0:n[1]>n[0]?1:-1};s.msg=end+'（駒の多い方の勝ち）'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.sel!=null){const m=skMoves(s.b,s.turn).find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.b[i]===s.turn){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const v=flip?35-i:i;return[v%6,v/6|0]})},
+  view(s,fr,flip){const V=i=>flip?35-i:i,P=i=>[V(i)%6,V(i)/6|0];let o=`<rect x="-2.6" y="-2.6" width="10.2" height="10.2" rx=".6" fill="${XBG}"/>`;
+    const arc=(R,col)=>[[0,0,-1,-1],[5,0,1,-1],[5,5,1,1],[0,5,-1,1]].map(([cx,cy,sx,sy])=>`<path d="M${cx} ${cy-sy*R}A${R} ${R} 0 1 ${sx*sy>0?1:0} ${cx-sx*R} ${cy}" fill="none" stroke="${col}" stroke-width=".09"/>`).join('');
+    o+=arc(1,'#3b9eff')+arc(2,'#ffd24a');
+    for(let k=0;k<6;k++){const col=k===1||k===4?'#3b9eff':k===2||k===3?'#ffd24a':XLN;o+=`<path d="M0 ${k}H5M${k} 0V5" stroke="${col}" stroke-width="${k%5?.09:.05}"/>`}
+    const tg=s.sel!=null?skMoves(s.b,s.turn).filter(m=>m[0]===s.sel):[];
+    for(let i=0;i<36;i++){const[x,y]=P(i),v=s.b[i];o+=xhit(x,y,.48,i);if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.36,C2[v])}</g>`;
+      if(s.last&&s.last[1]===i)o+=xlast(x,y,.08);if(i===s.sel)o+=xsel(x,y,.44);const t=tg.find(m=>m[1]===i);if(t)o+=v>=0?xring(x,y,.44):xhint(x,y,.13)}
+    return xsvg('-2.6 -2.6 10.2 10.2',o)}};
+/* ---------- スライプ ---------- */
+const slSlide=(b,i,dr,dc)=>{let r=i/5|0,c=i%5,n=0;for(;;){const rr=r+dr,cc=c+dc;if(rr<0||rr>4||cc<0||cc>4||b[rr*5+cc]>=0)break;r=rr;c=cc;n++}return n?r*5+c:-1};
+const slMoves=(b,p)=>{const o=[];b.forEach((v,i)=>{if(v>=0&&v>>1===p)for(const[dr,dc]of D4){const t=slSlide(b,i,dr,dc);if(t>=0)o.push([i,t])}});return o};
+GM.slipe={name:'スライプ',sub:'すべる駒で中央をねらう',ar:1,sided:2,side:['赤','青'],resign:1,
+  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
+  rules:['5×5の盤で、各自5個の駒（うち中央の1個が王様の「メインの駒」）を手前の列に並べて始めます。赤が先手。','手番では自分の駒1つを縦か横の一方向に動かします。駒は壁（盤の端か他の駒）にぶつかるまで止まらずにすべります。途中で止めることはできません。','自分のメインの駒を盤の中央のマスに止めた人の勝ち（メイン以外の駒も中央に止まることはできます）。','動かせる駒がない人の負け。このアプリでは、同じ局面が3回現れたら引き分けにします。'],
+  init(){const b=Array(25).fill(-1);for(let c=0;c<5;c++){b[20+c]=c===2?1:0;b[c]=c===2?3:2}const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
+  moves(s){return slMoves(s.b,s.turn)},
+  play(s,[f,t]){const p=s.turn;if(!slMoves(s.b,p).some(m=>m[0]===f&&m[1]===t))return 0;const v=s.b[f];s.b[t]=v;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg='';
+    if(t===12&&v&1){s.over={w:p};s.msg='メインの駒が中央に到達';return 2}s.turn=1-p;
+    if(!slMoves(s.b,1-p).length){s.over={w:p};s.msg=`{${1-p}}は動かせる駒がありません`}else if(repInc(s,hkey(s.b,1-p))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.sel!=null){const m=slMoves(s.b,s.turn).find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.b[i]>=0&&s.b[i]>>1===s.turn){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>gridAnim(5)(flip?24-i:i))},
+  view(s,fr,flip){const V=i=>flip?24-i:i,P=i=>[V(i)%5+.5,(V(i)/5|0)+.5],tg=s.sel!=null?slMoves(s.b,s.turn).filter(m=>m[0]===s.sel).map(m=>m[1]):[];let o=`<rect width="5" height="5" rx=".25" fill="#0a1230"/>`;
+    for(let i=0;i<25;i++){const[x,y]=P(i);o+=`<rect data-i="${i}" x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="${i===12?'#24408f':'#14245e'}" stroke="${i===12?'#ffd24a':'none'}" stroke-width=".04"/>`;
+      if(s.last&&s.last.includes(i))o+=`<rect x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
+    for(let i=0;i<25;i++){const[x,y]=P(i),v=s.b[i];if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${v&1?`<rect x="${x-.36}" y="${y-.36}" width=".72" height=".72" rx=".16" fill="${C2[v>>1]}" stroke="#ffd24a" stroke-width=".07"/><path d="M${x-.18} ${y+.1}l.06-.24.12.12.12-.12.06.24z" fill="#ffd24a"/>`:xdisc(x,y,.33,C2[v>>1])}</g>`;
+      if(i===s.sel)o+=xsel(x,y,.44);if(tg.includes(i))o+=xhint(x,y,.13)}
+    return xsvg('0 0 5 5',o)}};
+/* ---------- ノッカノッカ ---------- */
+const NC_W=5,NC_H=6;
+function ncMoves(s,p){const o=[];s.b.forEach((st,i)=>{if(!st.length||st[st.length-1]!==p)return;const r=i/NC_W|0,c=i%NC_W;
+  for(const[dr,dc]of D8){const rr=r+dr,cc=c+dc;if(cc<0||cc>=NC_W)continue;if(rr<0||rr>=NC_H){if((p===0&&rr<0)||(p===1&&rr>=NC_H))o.push([i,'g']);continue}const j=rr*NC_W+cc;if(s.b[j].length<3)o.push([i,j])}});
+  return o.filter((m,k)=>!(m[1]==='g'&&o.findIndex(x=>x[0]===m[0]&&x[1]==='g')!==k))}
+GM.nocca={name:'ノッカノッカ',sub:'乗っかって進む立体将棋',ar:5/7.6,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk ${g?'bk':'wh'}"></span>`,
+  rules:['5×6の盤で、各自5個のコマを手前の列に並べて始めます。白が先手。','コマは前後左右斜めの8方向に1マス動きます。','移動先にコマがあれば、自分のコマでも相手のコマでも上に乗っかれます（3段まで）。動かせるのは各マスの一番上のコマだけで、乗られたコマは動けません。','自分のコマを1つでも相手側の盤の外（ゴール）に進めたら勝ち（最前列から前・斜め前に進めます）。','相手のコマ5つすべてに乗っかるなどして、相手が動かせるコマをなくしても勝ち。','操作：コマを選んでから移動先のマス（またはゴール）をタップ。'],
+  init(){const b=Array(NC_W*NC_H).fill(0).map(()=>[]);for(let c=0;c<NC_W;c++){b[c]=[1];b[(NC_H-1)*NC_W+c]=[0]}return{b,turn:0,sel:null}},
+  moves(s){return ncMoves(s,s.turn)},
+  play(s,[f,t]){const p=s.turn;if(!ncMoves(s,p).some(m=>m[0]===f&&m[1]===t))return 0;s.b[f].pop();s.sel=null;
+    if(t==='g'){s.over={w:p};s.msg='ゴールに到達しました';s.last=[f];s.mv=null;return 2}
+    s.b[t].push(p);s.last=[f,t];s.mv=[[f,t]];s.turn=1-p;s.msg='';if(!ncMoves(s,1-p).length){s.over={w:p};s.msg=`{${1-p}}は動かせるコマがありません`}return 2},
+  tap(s,ev){const g=ev.target.closest('[data-a="goal"]');if(g&&s.sel!=null){return this.play(s,[s.sel,'g'])}
+    const i=idx(ev);if(i<0)return 0;if(s.sel!=null){if(ncMoves(s,s.turn).some(m=>m[0]===s.sel&&m[1]===i))return this.play(s,[s.sel,i])}
+    const st=s.b[i];if(st.length&&st[st.length-1]===s.turn&&ncMoves(s,s.turn).some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const v=flip?NC_W*NC_H-1-i:i;return[v%NC_W+.5,(v/NC_W|0)+1.3]})},
+  view(s,fr,flip){const N=NC_W*NC_H,V=i=>flip?N-1-i:i,P=i=>[V(i)%NC_W+.5,(V(i)/NC_W|0)+1.3],M=s.sel!=null?ncMoves(s,s.turn).filter(m=>m[0]===s.sel):[];
+    const goalOn=M.some(m=>m[1]==='g'),me=s.turn;let o=`<rect x="0" y=".8" width="5" height="6" rx=".2" fill="#0a1230"/>`;
+    const gy=(pl)=>((pl===0)!==!!flip)?0:6.85;
+    for(const pl of[0,1]){const y=gy(pl);o+=`<rect${pl===me&&goalOn?' data-a="goal"':''} x=".05" y="${y}" width="4.9" height=".7" rx=".2" fill="${pl===me&&goalOn?'rgba(59,158,255,.55)':'rgba(59,158,255,.12)'}" stroke="rgba(59,158,255,.5)" stroke-width=".03"/><text x="2.5" y="${y+.36}" font-size=".3" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="#cfe3ff">${pl?'黒':'白'}のゴール</text>`}
+    for(let i=0;i<N;i++){const[x,y]=P(i),r=i/NC_W|0,c=i%NC_W;o+=`<rect data-i="${i}" x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="${(r+c)%2?'#192a66':'#22377f'}"/>`;
+      if(s.last&&s.last.includes(i))o+=`<rect x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
+    for(let i=0;i<N;i++){const[x,y]=P(i),st=s.b[i];if(st.length){let g='';st.forEach((p,k)=>{g+=`<ellipse cx="${x}" cy="${y+.16-k*.17}" rx=".37" ry=".3" fill="url(#g${p?0:1})" stroke="${p?'rgba(59,158,255,.8)':'#8aa4d8'}" stroke-width=".03"/>`});
+        if(st.length>1)g+=`<text x="${x+.33}" y="${y-.3}" font-size=".26" font-weight="900" fill="#ffd24a" text-anchor="middle">${st.length}</text>`;o+=`<g data-at="${i}" pointer-events="none">${g}</g>`}
+      if(i===s.sel)o+=xsel(x,y-(st.length-1)*.17,.44);if(M.some(m=>m[1]===i))o+=xhint(x,y,.13)}
+    return xsvg('0 0 5 7.6',o)}};
+EXT_ORDER.push('amazons','loa','surakarta','slipe','nocca');
+PVX.amazons=()=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;o+=[[0,1,'#f4f8ff'],[2,4,'#070b1c'],[3,2,'#f4f8ff']].map(([r,c,f])=>`<text x="${c*20+10}" y="${r*20+16}" font-size="17" text-anchor="middle" fill="${f}" stroke="#3b9eff" stroke-width=".6">♛</text>`).join('');for(const[r,c]of[[1,2],[1,3],[2,1],[0,4]])o+=`<rect x="${c*20+4}" y="${r*20+4}" width="12" height="12" rx="2" fill="#ff4d6d" opacity=".85"/>`;return o};
+PVX.loa=()=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;for(const[r,c,f]of[[0,1,'pvB'],[0,2,'pvB'],[1,3,'pvB'],[2,0,'pvW'],[3,1,'pvW'],[1,5,'pvW'],[2,2,'pvB']])o+=pvDisc(c*20+10,r*20+10,7.4,f);return o};
+PVX.surakarta=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g fill="none" stroke-width="1.6"><circle cx="30" cy="16" r="10" stroke="#3b9eff"/><circle cx="30" cy="16" r="20" stroke="#ffd24a"/><circle cx="90" cy="16" r="10" stroke="#3b9eff"/><circle cx="90" cy="16" r="20" stroke="#ffd24a"/></g><rect x="30" y="16" width="60" height="70" fill="#0f1b4a"/>';for(let k=0;k<6;k++)o+=`<path d="M30 ${16+k*12}H90M${30+k*12} 16V86" stroke="${k===1||k===4?'#3b9eff':k===2||k===3?'#ffd24a':'rgba(59,158,255,.5)'}" stroke-width="1.2"/>`;for(let k=0;k<6;k++){o+=`<circle cx="${30+k*12}" cy="16" r="4.4" fill="${C2[1]}"/><circle cx="${30+k*12}" cy="28" r="4.4" fill="${C2[1]}"/>`}return o+`<circle cx="54" cy="64" r="4.4" fill="${C2[0]}"/><circle cx="78" cy="52" r="4.4" fill="${C2[0]}"/>`};
+PVX.slipe=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<5;r++)for(let c=0;c<5;c++)o+=`<rect x="${32+c*11.6}" y="${11+r*11.6}" width="10.6" height="10.6" rx="1.4" fill="${r===2&&c===2?'#24408f':'#14245e'}"/>`;for(const[r,c,p,m]of[[0,0,1],[0,2,1,1],[1,4,1],[4,1,0],[3,2,0,1],[4,4,0],[2,0,0]])o+=m?`<rect x="${32+c*11.6+1.4}" y="${11+r*11.6+1.4}" width="7.8" height="7.8" rx="1.6" fill="${C2[p]}" stroke="#ffd24a"/>`:`<circle cx="${37.3+c*11.6}" cy="${16.3+r*11.6}" r="3.8" fill="${C2[p]}"/>`;return o};
+PVX.nocca=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<4;r++)for(let c=0;c<5;c++)o+=`<rect x="${30+c*12}" y="${16+r*12}" width="11" height="11" fill="${(r+c)%2?'#192a66':'#22377f'}"/>`;
+  for(const[r,c,st]of[[0,1,'b'],[1,2,'bw'],[2,3,'wbw'],[3,0,'w'],[3,4,'w']])[...st].forEach((v,k)=>o+=`<ellipse cx="${35.5+c*12}" cy="${23-k*2.4+r*12}" rx="4.6" ry="3.6" fill="url(#${v==='b'?'pvB':'pvW'})"/>`);return o+'<rect x="30" y="4" width="60" height="9" rx="3" fill="rgba(59,158,255,.25)"/>'};
+/* ---------- ナイン・メンズ・モリス ---------- */
+const NM_P=(()=>{const o=[];for(const d of[0,1,2]){const a=d,b=3,c=6-d;o.push([a,a],[a,b],[a,c],[b,c],[c,c],[c,b],[c,a],[b,a])}return o})();
+const NM_E=(()=>{const e=[];for(let q=0;q<3;q++)for(let k=0;k<8;k++){e.push([q*8+k,q*8+(k+1)%8]);if(k%2&&q<2)e.push([q*8+k,(q+1)*8+k])}return e})();
+const NM_A=adjOf(24,NM_E);
+const NM_M=(()=>{const m=[];for(let q=0;q<3;q++)for(const k of[0,2,4,6])m.push([q*8+k,q*8+k+1,q*8+(k+2)%8]);for(const k of[1,3,5,7])m.push([k,8+k,16+k]);return m})();
+const nmIn=(b,i)=>NM_M.some(m=>m.includes(i)&&m.every(j=>b[j]===b[i]));
+function nmMoves(s){const p=s.turn,b=s.b,o=[];
+  if(s.ph==='remove'){const opp=b.map((v,i)=>v===1-p?i:-1).filter(i=>i>=0),free=opp.filter(i=>!nmIn(b,i));return(free.length?free:opp).map(i=>['x',i])}
+  if(s.hand[p]>0)return b.map((v,i)=>v<0?['p',i]:null).filter(Boolean);
+  const n=b.filter(v=>v===p).length;b.forEach((v,i)=>{if(v!==p)return;const T=n===3?b.map((w,j)=>w<0?j:-1).filter(j=>j>=0):NM_A[i].filter(j=>b[j]<0);for(const t of T)o.push(['m',i,t])});return o}
+GM.morris={name:'ナイン・メンズ・モリス',sub:'3つ並べて相手の駒を取る',ar:1,side:['白','黒'],unit:'個',resign:1,
+  tok:g=>`<span class="tk ${g?'bk':'wh'}"></span>`,
+  rules:['白が先手。各自9個の駒を持ち、まず交互に1個ずつ空いている点に置きます。','9個とも置き終わったら、駒を線にそってとなりの空いている点へ1つずつ動かします。','線上に自分の駒を3つ並べる（ミル）と、相手の駒を1つ取れます。ただし、相手のミルの中の駒は、ミルに入っていない駒が残っているうちは取れません。','駒が3個になった人は、どの空いている点へも飛んで移動できます。','駒が2個になった人、または動かせる駒がなくなった人の負け。','このアプリでは、駒を動かす段階で同じ局面が3回現れたら引き分けにします。'],
+  score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length+s.hand[p]),
+  init:()=>({b:Array(24).fill(-1),hand:[9,9],turn:0,ph:'play',sel:null}),
+  moves(s){return nmMoves(s)},
+  play(s,m){const p=s.turn,q=1-p;if(!nmMoves(s).some(x=>x.join()===m.join()))return 0;s.sel=null;s.mv=null;
+    if(m[0]==='x'){s.b[m[1]]=-1;s.ph='play';s.last=[m[1]];s.msg=`{${p}}が取りました`;if(s.b.filter(v=>v===q).length+s.hand[q]<3){s.over={w:p};s.msg=`{${q}}の駒が2個になりました`;return 2}return this.next(s)}
+    let t;if(m[0]==='p'){t=m[1];s.b[t]=p;s.hand[p]--;s.last=[t]}else{s.b[m[2]]=p;s.b[m[1]]=-1;t=m[2];s.last=[m[1],t];s.mv=[[m[1],t]]}
+    s.msg='';if(nmIn(s.b,t)){s.ph='remove';s.msg=`ミル！{${p}}は取る駒を選んでください`;return 2}return this.next(s)},
+  next(s){const p=s.turn,q=1-p;s.turn=q;if(!s.hand[q]&&!nmMoves(s).length){s.over={w:p};s.msg=`{${q}}は動かせる駒がありません`;return 2}
+    if(!s.hand[0]&&!s.hand[1]&&repInc(s,hkey(s.b,q))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const M=nmMoves(s);
+    if(s.ph==='remove'){return M.some(m=>m[1]===i)?this.play(s,['x',i]):0}
+    if(M.length&&M[0][0]==='p')return s.b[i]<0?this.play(s,['p',i]):0;
+    if(s.sel!=null){const m=M.find(m=>m[1]===s.sel&&m[2]===i);if(m)return this.play(s,m)}
+    if(s.b[i]===s.turn&&M.some(m=>m[1]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd){svgAnim(bd,s,i=>NM_P[i].slice().reverse())},
+  view(s,fr){const M=s.over?[]:nmMoves(s),P=i=>[NM_P[i][1],NM_P[i][0]];let o=`<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".4" fill="${XBG}"/>`;
+    o+=xlines(NM_P.map((_,i)=>P(i)),NM_E,.07);
+    for(let i=0;i<24;i++){const[x,y]=P(i),v=s.b[i];o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".12" fill="#3b9eff" pointer-events="none"/>`;
+      if(v>=0)o+=`<g data-at="${i}" pointer-events="none"${fr&&s.last&&s.last.length===1&&s.last[0]===i?' class="pop"':''}>${xstone(x,y,.36,v?0:1)}</g>`;
+      if(s.ph==='remove'&&M.some(m=>m[1]===i))o+=xring(x,y,.42);if(i===s.sel)o+=xsel(x,y,.42);if(s.sel!=null&&M.some(m=>m[1]===s.sel&&m[2]===i))o+=xhint(x,y,.13);
+      if(s.last&&s.last[s.last.length-1]===i&&v>=0)o+=xlast(x,y,.08)}
+    const hand=(p,y)=>{let h='';for(let k=0;k<s.hand[p];k++)h+=xstone(.3+k*.42,y,.17,p?0:1);return h};
+    return xsvg('-.7 -1.25 7.4 8.5',o+hand(1,-.98)+hand(0,6.98))}};
+/* ---------- 十六むさし ---------- */
+const MS16=(()=>{const L=[];for(let r=0;r<5;r++)L.push([0,1,2,3,4].map(c=>[r,c]));for(const c of[0,1,3,4])L.push([0,1,2,3,4].map(r=>[r,c]));L.push([-2,-1,0,1,2,3,4].map(r=>[r,2]));
+  L.push([0,1,2,3,4].map(k=>[k,k]),[0,1,2,3,4].map(k=>[k,4-k]));L.push([[2,0],[1,1],[0,2],[-1,3],[-2,4]],[[2,4],[1,3],[0,2],[-1,1],[-2,0]],[[2,0],[3,1],[4,2]],[[4,2],[3,3],[2,4]],[[-1,1],[-1,2],[-1,3]],[0,1,2,3,4].map(c=>[-2,c]));
+  const pts=[],key=new Map();for(const l of L)for(const[r,c]of l){const k=r+','+c;if(!key.has(k)){key.set(k,pts.length);pts.push([r,c])}}
+  const lines=L.map(l=>l.map(([r,c])=>key.get(r+','+c))),E=[],T=[];for(const l of lines)for(let k=0;k+1<l.length;k++){E.push([l[k],l[k+1]]);if(k+2<l.length)T.push([l[k],l[k+1],l[k+2]])}
+  return{pts,key,E,A:adjOf(pts.length,E),T}})();
+const msMoves=s=>{const o=[];s.b.forEach((v,i)=>{if(v===s.turn)for(const j of MS16.A[i])if(s.b[j]<0)o.push([i,j])});return o};
+GM.musashi={name:'十六むさし',sub:'親1つと子16の追いかけっこ',ar:6.4/8.4,sided:2,side:['親','子'],resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#3b9eff':'#ffd24a'}${g?'':';box-shadow:0 0 0 3px #ff4d6d inset'}"></span>`,
+  rules:['日本の伝統的な遊びです。親（大きな駒）1つと子16個で遊びます。親が先手で、はじめは盤の中央にいます。子は外周の16点に並びます。','どちらも線にそって、となりの空いている点へ1つずつ動かします（取るとき以外は飛び越えなし）。上の三角の部分（雪隠）にも入れます。','親が動いた先で、線上に親をはさむ両側の2点に子がいると、その2つの子を取れます（複数の組を同時に取れることもあります）。子が自分から親の両側に入った場合は取られません。','子は親を囲んで動けなくしたら勝ち。親は子を取って残り4つ以下にしたら勝ち（囲めなくなるため）。','このアプリでは、動かせる手がない側の負け、同じ局面が3回現れたら引き分けにします。'],
+  score:s=>[0,s.b.filter(v=>v===1).length],unit:'',
+  init(){const b=Array(MS16.pts.length).fill(-1);MS16.pts.forEach(([r,c],i)=>{if(r>=0&&(r===0||r===4||c===0||c===4))b[i]=1;if(r===2&&c===2)b[i]=0});const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
+  moves:msMoves,
+  play(s,[f,t]){const p=s.turn,q=1-p;if(!msMoves(s).some(m=>m[0]===f&&m[1]===t))return 0;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg='';
+    if(p===0){const cap=new Set();for(const[a,m,b]of MS16.T)if(m===t&&s.b[a]===1&&s.b[b]===1){cap.add(a);cap.add(b)}cap.forEach(i=>s.b[i]=-1);if(cap.size)s.msg=`親が子を${cap.size}つ取りました`;
+      if(s.b.filter(v=>v===1).length<=4){s.over={w:0};s.msg='子が4つ以下になりました';return 2}}
+    s.turn=q;if(!msMoves(s).length){s.over={w:p};s.msg=q?'子は動かせません':'親を囲みました';return 2}
+    if(repInc(s,hkey(s.b,q))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.sel!=null){const m=msMoves(s).find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.b[i]===s.turn&&msMoves(s).some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const[r,c]=MS16.pts[i];return flip?[4-c,2-r+2]:[c,r]})},
+  view(s,fr,flip){const P=i=>{const[r,c]=MS16.pts[i];return flip?[4-c,2-r+2]:[c,r]};const tg=s.sel!=null?msMoves(s).filter(m=>m[0]===s.sel).map(m=>m[1]):[];
+    let o=`<rect x="-.7" y="${flip?-.7:-2.7}" width="6.4" height="8.4" rx=".4" fill="${XBG}"/>`+xlines(MS16.pts.map((_,i)=>P(i)),MS16.E,.06);
+    s.b.forEach((v,i)=>{const[x,y]=P(i);o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".09" fill="#3b9eff" pointer-events="none"/>`;
+      if(v===0)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".4" fill="#ffd24a" stroke="#ff4d6d" stroke-width=".09"/><text x="${x}" y="${y+.02}" font-size=".38" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#5a2a00">親</text></g>`;
+      else if(v===1)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.27,'#3b9eff')}</g>`;
+      if(i===s.sel)o+=xsel(x,y,.44);if(tg.includes(i))o+=xhint(x,y,.12);if(s.last&&s.last[1]===i)o+=xlast(x,y,.07)});
+    return xsvg(flip?'-.7 -.7 6.4 8.4':'-.7 -2.7 6.4 8.4',o)}};
+/* ---------- ウサギと猟犬 ---------- */
+const HH=(()=>{const pts=[[0,1]];for(let c=1;c<=3;c++)for(let r=0;r<3;r++)pts.push([c,r]);pts.push([4,1]);const id=(c,r)=>pts.findIndex(p=>p[0]===c&&p[1]===r),E=[];
+  for(const r of[0,1,2]){E.push([0,id(1,r)],[10,id(3,r)])}for(let c=1;c<=3;c++)for(let r=0;r<3;r++){if(r<2)E.push([id(c,r),id(c,r+1)]);if(c<3){E.push([id(c,r),id(c+1,r)]);if(r<2)E.push([id(c,r),id(c+1,r+1)]);if(r>0)E.push([id(c,r),id(c+1,r-1)])}}
+  return{pts,E,A:adjOf(11,E)}})();
+function hhMoves(s){const o=[];if(s.turn===0){for(const h of s.h)for(const j of HH.A[h])if(j!==s.hare&&!s.h.includes(j)&&HH.pts[j][0]>=HH.pts[h][0])o.push([h,j])}else for(const j of HH.A[s.hare])if(!s.h.includes(j))o.push([s.hare,j]);return o}
+GM.hare={name:'ウサギと猟犬',sub:'3匹の猟犬でウサギを追いつめる',ar:5.6/3.6,side:['猟犬','ウサギ'],resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#f4f8ff':'#c0732a'}"></span>`,
+  rules:['19世紀フランスの軍隊で流行した「フレンチ・ミリタリー・ゲーム」です。11の点の盤で、猟犬3匹とウサギ1匹で遊びます。','先手の猟犬は左端から、ウサギは右端から始めます。どちらも線にそってとなりの空いている点へ1つ動かします。駒を取ることはありません。','猟犬は前（右）・上下には進めますが、後ろ（左）へは戻れません。ウサギはどの方向にも動けます。','猟犬がウサギを囲んで動けなくしたら猟犬の勝ち。ウサギがすべての猟犬より左に抜け出したらウサギの勝ち。','猟犬が10回続けて上下（縦）の移動だけをしたら「時間かせぎ」とみなし、ウサギの勝ち。','動かせる手がない側の負けです。'],
+  init:()=>({h:[0,1,3],hare:10,turn:0,stall:0,sel:null}),
+  moves:hhMoves,
+  play(s,[f,t]){const p=s.turn;if(!hhMoves(s).some(m=>m[0]===f&&m[1]===t))return 0;s.sel=null;s.last=[f,t];s.mv=[[f,t]];s.msg='';
+    if(p===0){s.h=s.h.map(x=>x===f?t:x);s.stall=HH.pts[t][0]===HH.pts[f][0]?(s.stall||0)+1:0;if(s.stall>=10){s.over={w:1};s.msg='猟犬が10回続けて縦に動きました（時間かせぎ）';return 2}if(s.stall)s.msg=`縦の移動 ${s.stall}回連続`}
+    else s.hare=t;
+    if(HH.pts[s.hare][0]<Math.min(...s.h.map(h=>HH.pts[h][0]))){s.over={w:1};s.msg='ウサギが逃げ切りました';return 2}
+    s.turn=1-p;if(!hhMoves(s).length){s.over={w:p};s.msg=s.turn?'ウサギを囲みました':'猟犬が動けません'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const M=hhMoves(s);if(s.sel!=null){const m=M.find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(M.some(m=>m[0]===i)){if(s.turn===1)s.sel=i;else s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd){svgAnim(bd,s,i=>HH.pts[i])},
+  view(s,fr){const P=i=>HH.pts[i],M=s.over?[]:hhMoves(s),sel=s.turn===1&&!s.over?s.hare:s.sel;let o=`<rect x="-.8" y="-.8" width="5.6" height="3.6" rx=".4" fill="${XBG}"/>`+xlines(HH.pts,HH.E,.06);
+    for(let i=0;i<11;i++){const[x,y]=P(i);o+=xhit(x,y,.42,i)+`<circle cx="${x}" cy="${y}" r=".09" fill="#3b9eff" pointer-events="none"/>`;
+      if(s.h.includes(i))o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#c0732a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#fff">犬</text></g>`;
+      if(s.hare===i)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#f4f8ff" stroke="#ff4d8d" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#ff4d8d">兎</text></g>`;
+      if(i===sel)o+=xsel(x,y,.4);if(sel!=null&&M.some(m=>m[0]===sel&&m[1]===i))o+=xhint(x,y,.11)}
+    return xsvg('-.8 -.8 5.6 3.6',o)}};
+/* ---------- フォックスアンドヘンズ ---------- */
+const FH=(()=>{const pts=[],id=new Map();for(let r=0;r<7;r++)for(let c=0;c<7;c++)if((r>=2&&r<=4)||(c>=2&&c<=4)){id.set(r*7+c,pts.length);pts.push([r,c])}
+  const at=(r,c)=>id.has(r*7+c)&&r>=0&&r<7&&c>=0&&c<7?id.get(r*7+c):-1,E=[];pts.forEach(([r,c],i)=>{for(const[dr,dc]of[[0,1],[1,0]]){const j=at(r+dr,c+dc);if(j>=0)E.push([i,j])}});
+  const stall=pts.map(([r,c],i)=>r<=2&&c>=2&&c<=4?i:-1).filter(i=>i>=0);return{pts,at,E,stall}})();
+function fhJumps(s,f){const[r,c]=FH.pts[f],o=[];for(const[dr,dc]of D4){const m=FH.at(r+dr,c+dc),t=FH.at(r+2*dr,c+2*dc);if(m>=0&&t>=0&&s.b[m]===0&&s.b[t]<0)o.push([f,t,m])}return o}
+function fhMoves(s){const b=s.b,o=[];if(s.turn===0){b.forEach((v,i)=>{if(v!==0)return;const[r,c]=FH.pts[i];for(const[dr,dc]of[[-1,0],[0,1],[0,-1]]){const j=FH.at(r+dr,c+dc);if(j>=0&&b[j]<0)o.push([i,j])}});return o}
+  if(s.chain!=null)return fhJumps(s,s.chain);const J=[];b.forEach((v,i)=>{if(v===1)J.push(...fhJumps(s,i))});if(J.length)return J;
+  b.forEach((v,i)=>{if(v!==1)return;const[r,c]=FH.pts[i];for(const[dr,dc]of D4){const j=FH.at(r+dr,c+dc);if(j>=0&&b[j]<0)o.push([i,j])}});return o}
+GM.foxhens={name:'フォックスアンドヘンズ',sub:'めんどりは小屋へ、キツネはそれを食べる',ar:7.4/7.4,sided:2,side:['めんどり','キツネ'],unit:'羽',resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#ff8f3a':'#f4f8ff'}"></span>`,
+  rules:['ドイツなどで「キツネとめんどり（Fuchs und Henne）」として遊ばれてきた、十字形33点の盤のゲームです。めんどり20羽とキツネ2匹で遊び、めんどりが先手です。','めんどりは線にそって前（上）か横のとなりの空いている点へ1つ進めます。後ろには戻れません。','キツネは前後左右のとなりの空いている点へ1つ動くか、となりのめんどりを飛び越えてその先の空いている点へ移り、めんどりを食べます（取る）。続けて飛び越えられるときは連続で食べます。','キツネはめんどりを食べられるときは必ず食べなければなりません。','めんどりが上の小屋（色のついた9点）をすべて埋めたら、めんどりの勝ち。めんどりが8羽以下になったら（小屋を埋められないので）キツネの勝ち。','動かせる手がない側の負けです。'],
+  score:s=>[s.b.filter(v=>v===0).length,0],
+  init(){const b=Array(33).fill(-1);FH.pts.forEach(([r,c],i)=>{if(r===3||r===4||r>=5)b[i]=0});b[FH.at(2,2)]=1;b[FH.at(2,4)]=1;return{b,turn:0,sel:null,chain:null}},
+  moves:fhMoves,
+  play(s,m){const[f,t,x]=m,p=s.turn;if(!fhMoves(s).some(z=>z[0]===f&&z[1]===t))return 0;s.b[t]=s.b[f];s.b[f]=-1;s.sel=null;s.mv=[[f,t]];s.last=[f,t];s.msg='';
+    if(x!=null){s.b[x]=-1;s.msg='キツネがめんどりを食べました';if(fhJumps(s,t).length){s.chain=t;s.msg+='（続けて食べます）';return 2}}
+    s.chain=null;const hens=s.b.filter(v=>v===0).length;
+    if(FH.stall.every(i=>s.b[i]===0)){s.over={w:0};s.msg='めんどりが小屋を埋めました';return 2}
+    if(hens<9){s.over={w:1};s.msg='めんどりが8羽以下になりました';return 2}
+    s.turn=1-p;if(!fhMoves(s).length){s.over={w:p};s.msg=s.turn?'キツネが動けません':'めんどりが動けません'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const M=fhMoves(s);if(s.chain!=null&&i===s.chain)return 0;const from=s.chain!=null?s.chain:s.sel;
+    if(from!=null){const m=M.find(m=>m[0]===from&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.chain==null&&M.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const[r,c]=FH.pts[i];return flip?[6-c,6-r]:[c,r]})},
+  view(s,fr,flip){const P=i=>{const[r,c]=FH.pts[i];return flip?[6-c,6-r]:[c,r]},M=s.over?[]:fhMoves(s),from=s.chain!=null?s.chain:s.sel;
+    let o=`<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".4" fill="${XBG}"/>`;const st=FH.stall.map(P),xs=st.map(p=>p[0]),ys=st.map(p=>p[1]);
+    o+=`<rect x="${Math.min(...xs)-.4}" y="${Math.min(...ys)-.4}" width="${Math.max(...xs)-Math.min(...xs)+.8}" height="${Math.max(...ys)-Math.min(...ys)+.8}" rx=".3" fill="rgba(255,143,58,.16)" stroke="rgba(255,143,58,.6)" stroke-width=".04"/>`;
+    o+=xlines(FH.pts.map((_,i)=>P(i)),FH.E,.06);
+    s.b.forEach((v,i)=>{const[x,y]=P(i);o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".08" fill="#3b9eff" pointer-events="none"/>`;
+      if(v===0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.3,'#f4f8ff')}</g>`;else if(v===1)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".38" fill="#ff8f3a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".32" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#5a2a00">狐</text></g>`;
+      if(i===from)o+=xsel(x,y,.43);if(from!=null&&M.some(m=>m[0]===from&&m[1]===i))o+=xhint(x,y,.12)});
+    return xsvg('-.7 -.7 7.4 7.4',o)}};
+/* ---------- ムトレレ ---------- */
+const MT_A=i=>i===8?[0,1,2,3,4,5,6,7]:[(i+1)%8,(i+7)%8,8];
+function mtMoves(s){const b=s.b,p=s.turn,o=[];b.forEach((v,i)=>{if(v!==p)return;for(const j of MT_A(i)){if(b[j]>=0)continue;if(j===8&&!MT_A(i).some(k=>k<8&&b[k]===1-p))continue;o.push([i,j])}});return o}
+GM.mutorere={name:'ムトレレ',sub:'マオリの星形の盤',ar:1,side:['赤','青'],resign:1,
+  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
+  rules:['ニュージーランドのマオリに伝わるゲームです。8つの先端（ケワイ）と中央（プタヒ）の9点の盤で、各自4個の駒を使います。赤が先手。','駒は空いている点へ1つずつ動かします：となりのケワイへ、ケワイから中央へ、中央から好きなケワイへ。','ケワイから中央へ動けるのは、その駒のとなりのケワイに相手の駒があるときだけです。','動かせる手がない人の負け。このアプリでは、同じ局面が3回現れたら引き分けにします。'],
+  init(){const b=Array(9).fill(-1);for(let k=0;k<4;k++){b[k]=0;b[k+4]=1}const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
+  moves:mtMoves,
+  play(s,[f,t]){const p=s.turn;if(!mtMoves(s).some(m=>m[0]===f&&m[1]===t))return 0;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg='';s.turn=1-p;
+    if(!mtMoves(s).length){s.over={w:p};s.msg=`{${1-p}}は動かせません`}else if(repInc(s,hkey(s.b,1-p))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const M=mtMoves(s);if(s.sel!=null){const m=M.find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(M.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd){svgAnim(bd,s,i=>MT_XY(i))},
+  view(s,fr){const P=MT_XY,M=s.over?[]:mtMoves(s);let o=`<rect x="-3.2" y="-3.2" width="6.4" height="6.4" rx=".5" fill="${XBG}"/>`;
+    let star='';for(let k=0;k<8;k++){const a=P(k),b=P((k+1)%8);star+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line x1="0" y1="0" x2="${a[0]}" y2="${a[1]}"/>`}
+    o+=`<g stroke="${XLN}" stroke-width=".07">${star}</g>`;
+    for(let i=0;i<9;i++){const[x,y]=P(i),v=s.b[i];o+=xhit(x,y,.55,i)+`<circle cx="${x}" cy="${y}" r=".14" fill="#3b9eff" pointer-events="none"/>`;
+      if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.42,C2[v])}</g>`;if(i===s.sel)o+=xsel(x,y,.5);if(s.sel!=null&&M.some(m=>m[0]===s.sel&&m[1]===i))o+=xhint(x,y,.15)}
+    return xsvg('-3.2 -3.2 6.4 6.4',o)}};
+const MT_XY=i=>i===8?[0,0]:[+(2.5*Math.sin(i*Math.PI/4+Math.PI/8)).toFixed(3),+(2.5*Math.cos(i*Math.PI/4+Math.PI/8)).toFixed(3)];
+/* ---------- マンカラベーシック ---------- */
+GM.mancalab={name:'マンカラベーシック',sub:'先に自分の穴を空にする',ar:8/3.2,sided:1,side:['手前','奥'],unit:'個',
+  tok:g=>`<span class="tk" style="background:${g?'#3b9eff':'#ff4d8d'}"></span>`,
+  rules:['日本レクリエーション協会で紹介されている「マンカラ・ベーシック」です。各自6つの穴に4個ずつ種を入れて始めます。手前が先手。','自分の穴を1つ選び、中の種を全部取って、反時計回りに1個ずつ次の穴へまいていきます。両端のゴールにも（相手のゴールにも）入れます。','最後の1個が自分のゴールに入ったら、もう一度続けて手番を行います。','相手の種を取ることはありません。','先に自分の6つの穴をすべて空にした人の勝ちです。','（同じ「マンカラ」でも、カラハのように種を取って多く集めるルールとは勝ち方が逆です。）'],
+  score:s=>[s.p[6],s.p[13]],
+  init:()=>({p:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:0}),
+  moves:s=>{const o=[];for(let k=0;k<6;k++){const i=s.turn?7+k:k;if(s.p[i])o.push(i)}return o},
+  play(s,i){const p=s.turn;if(!this.moves(s).includes(i))return 0;let n=s.p[i];s.p[i]=0;let j=i;while(n--){j=(j+1)%14;s.p[j]++}s.last=i;s.end=j;s.msg='';
+    const mine=p?[7,8,9,10,11,12]:[0,1,2,3,4,5];if(mine.every(k=>!s.p[k])){s.over={w:p};s.msg='自分の穴がすべて空になりました';return 2}
+    if(j===(p?13:6)){s.msg=`ゴールに入ったので{${p}}がもう一回`;return 2}s.turn=1-p;return 2},
+  tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
+  view(s,fr){const can=s.over?[]:this.moves(s),pit=(i,x,y,w,h,goal)=>{const n=s.p[i];let d='';const m=Math.min(n,goal?24:12);for(let k=0;k<m;k++){let r=(i*7919+k*104729)%997/997,q=(i*31+k*977)%991/991;d+=`<circle cx="${(x+w*(.2+.6*r)).toFixed(3)}" cy="${(y+h*(.2+.6*q)).toFixed(3)}" r=".1" fill="${SC[k%4]}"/>`}
+      return`<g${goal?'':` data-i="${i}"`}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w,h)/2}" fill="#070d2a" stroke="${can.includes(i)?'#3b9eff':'rgba(59,158,255,.25)'}" stroke-width="${can.includes(i)?.06:.03}"/>${d}<text x="${x+w/2}" y="${y+h-.12}" font-size=".3" font-weight="900" text-anchor="middle" fill="#fff" stroke="#000" stroke-width=".02">${n}</text>${fr&&i===s.end?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w,h)/2}" fill="none" stroke="#ffd24a" stroke-width=".05" class="pop"/>`:''}</g>`};
+    let o=`<rect width="8" height="3.2" rx=".9" fill="#1a2e74"/>`;for(let k=0;k<6;k++){o+=pit(k,1.05+k,1.7,.9,1.2);o+=pit(12-k,1.05+k,.3,.9,1.2)}o+=pit(13,.15,.3,.8,2.6,1)+pit(6,7.05,.3,.8,2.6,1);
+    return xsvg('0 0 8 3.2',o)}};
+EXT_ORDER.push('morris','musashi','hare','foxhens','mutorere','mancalab');
+PVX.morris=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g fill="none" stroke="rgba(59,158,255,.6)" stroke-width="1.4"><rect x="25" y="5" width="70" height="70"/><rect x="37" y="17" width="46" height="46"/><rect x="49" y="29" width="22" height="22"/><path d="M60 5V29M60 51V75M25 40H49M71 40H95"/></g>';for(const[x,y,f]of[[25,5,'pvW'],[60,5,'pvW'],[95,5,'pvW'],[37,40,'pvB'],[83,63,'pvB'],[71,51,'pvB'],[49,29,'pvW']])o+=pvDisc(x,y,4.6,f);return o};
+PVX.musashi=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g stroke="rgba(59,158,255,.6)" stroke-width="1.2" fill="none"><rect x="40" y="26" width="40" height="40"/><path d="M40 36H80M40 46H80M40 56H80M50 26V66M60 6V66M70 26V66M40 26L80 66M80 26L40 66M60 26L40 46L60 66L80 46ZM60 26L40 6H80Z"/></g>';for(let k=0;k<5;k++)o+=`<circle cx="${40+k*10}" cy="26" r="3" fill="#3b9eff"/><circle cx="${40+k*10}" cy="66" r="3" fill="#3b9eff"/>`;return o+'<circle cx="60" cy="46" r="5" fill="#ffd24a" stroke="#ff4d6d" stroke-width="1.4"/>'};
+PVX.hare=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+xlines(HH.pts.map(([c,r])=>[16+c*22,18+r*22]),HH.E,1.3);for(const i of[0,1,3])o+=`<circle cx="${16+HH.pts[i][0]*22}" cy="${18+HH.pts[i][1]*22}" r="5.5" fill="#c0732a"/>`;return o+'<circle cx="104" cy="40" r="5.5" fill="#f4f8ff" stroke="#ff4d8d" stroke-width="1.2"/>'};
+PVX.foxhens=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+xlines(FH.pts.map(([r,c])=>[33+c*9,9+r*10.4]),FH.E,1);FH.pts.forEach(([r,c])=>{if(r>=3)o+=`<circle cx="${33+c*9}" cy="${9+r*10.4}" r="3.3" fill="#f4f8ff"/>`});return o+'<circle cx="51" cy="29.8" r="4.4" fill="#ff8f3a"/><circle cx="69" cy="19.4" r="4.4" fill="#ff8f3a"/>'};
+PVX.mutorere=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g stroke="rgba(59,158,255,.6)" stroke-width="1.3">';for(let k=0;k<8;k++){const[a,b]=MT_XY(k),[c,d]=MT_XY((k+1)%8);o+=`<line x1="${60+a*13}" y1="${40+b*13}" x2="${60+c*13}" y2="${40+d*13}"/><line x1="60" y1="40" x2="${60+a*13}" y2="${40+b*13}"/>`}o+='</g>';for(let k=0;k<8;k++){const[a,b]=MT_XY(k);if(k!==3)o+=`<circle cx="${60+a*13}" cy="${40+b*13}" r="4.6" fill="${C2[k<4?0:1]}"/>`}return o+`<circle cx="60" cy="40" r="4.6" fill="${C2[0]}"/>`};
+PVX.mancalab=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><rect x="4" y="16" width="112" height="48" rx="14" fill="#1a2e74"/>';for(let k=0;k<6;k++)for(const y of[22,44])o+=`<rect x="${20+k*14}" y="${y}" width="12" height="16" rx="6" fill="#070d2a"/>`+seeds(0,0,0);o+='<rect x="7" y="22" width="11" height="38" rx="5.5" fill="#070d2a"/><rect x="102" y="22" width="11" height="38" rx="5.5" fill="#070d2a"/>';let q=7;for(let k=0;k<6;k++)for(const y of[22,44])for(let j=0;j<3;j++){q=q*16807%2147483647;o+=`<circle cx="${22+k*14+(q%8)}" cy="${y+4+(q%9)}" r="1.6" fill="${SC[(q>>3)%4]}"/>`}return o};
+/* ---------- 3D表示の共通 ---------- */
+const X3DEF=`<defs><radialGradient id="xr0" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffb3cf"/><stop offset=".55" stop-color="#ff4d8d"/><stop offset="1" stop-color="#8a1748"/></radialGradient><radialGradient id="xr1" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#bfe0ff"/><stop offset=".55" stop-color="#3b9eff"/><stop offset="1" stop-color="#103d7a"/></radialGradient><radialGradient id="xr2" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6c8"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#7a5a00"/></radialGradient></defs>`;
+const v3sort=L=>L.sort((a,b)=>a.d-b.d).map(x=>x.s).join('');
+const v3hint=`<text x="0" y="0" font-size=".3" fill="#cfe3ff" text-anchor="middle">スワイプで回転</text>`;
+/* ---------- 立体四目並べ（4×4×4） ---------- */
+const C3L=(()=>{const L=[],id=(x,y,z)=>z*16+y*4+x;const ds=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)if(a||b||c)ds.push([a,b,c]);
+  const seen=new Set();for(let z=0;z<4;z++)for(let y=0;y<4;y++)for(let x=0;x<4;x++)for(const[a,b,c]of ds){const l=[];for(let k=0;k<4;k++){const X=x+a*k,Y=y+b*k,Z=z+c*k;if(X<0||X>3||Y<0||Y>3||Z<0||Z>3)break;l.push(id(X,Y,Z))}if(l.length===4){const key=[...l].sort((p,q)=>p-q).join();if(!seen.has(key)){seen.add(key);L.push(l)}}}return L})();
+GM.c3d={name:'立体四目並べ',sub:'4×4×4の立体で4つ並べる',ar:1,side:['赤','青'],cam:{yaw:-.55,pitch:.62},
+  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
+  rules:['赤が先手。4×4に立てた16本の棒に、交互に玉を1つずつ通していきます。玉は棒の一番下まで落ちます（1本に4つまで）。','縦・横・高さ・斜め（立体の対角線も含む）のどれかの方向に、自分の玉を4つ並べたら勝ち。並び方は全部で76通りあります。','全部埋まったら引き分け。','操作：棒（または棒の上の丸）をタップして玉を落とします。盤をスワイプすると見る向きを回転できます。'],
+  init:()=>({b:Array(64).fill(-1),turn:0}),
+  moves:s=>[...Array(16).keys()].filter(k=>s.b[48+k]<0),
+  play(s,k){if(k<0||k>15||s.b[48+k]>=0)return 0;let z=0;while(s.b[z*16+k]>=0)z++;const i=z*16+k,p=s.turn;s.b[i]=p;s.last=i;s.msg='';
+    const L=C3L.find(l=>l.includes(i)&&l.every(j=>s.b[j]===p));if(L){s.over={w:p};s.win=L}else if(!s.b.includes(-1))s.over={w:-1};else s.turn=1-p;return 2},
+  tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
+  view(s,fr,flip){const P=v3P('c3d',flip,1.05),XY=k=>[(k%4)-1.5,1.5-(k/4|0)],L=[];
+    const base=[[-2.1,-2.1],[2.1,-2.1],[2.1,2.1],[-2.1,2.1]].map(([x,y])=>P(x,y,-2.05));let o=`<polygon points="${v3poly(base)}" fill="#14245e" stroke="rgba(59,158,255,.7)" stroke-width=".05"/>`;
+    for(let k=0;k<16;k++){const[x,y]=XY(k),a=P(x,y,-2.05),b=P(x,y,2.25),can=!s.over&&s.b[48+k]<0;
+      L.push({d:(a.d+b.d)/2-.01,s:`<g data-i="${k}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width=".7"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${can?'#8fb8ff':'#4a5f99'}" stroke-width=".07" stroke-linecap="round"/>${can?`<circle cx="${b.x}" cy="${b.y}" r="${(.2*b.k).toFixed(2)}" fill="rgba(59,158,255,.75)"/>`:''}</g>`})}
+    for(let i=0;i<64;i++){const v=s.b[i];if(v<0)continue;const k=i%16,z=i/16|0,[x,y]=XY(k),p=P(x,y,-1.6+z*.95),w=s.win&&s.win.includes(i);
+      L.push({d:p.d,s:`<g data-i="${k}"${fr&&i===s.last?' class="pop"':''}><circle cx="${p.x}" cy="${p.y}" r="${(.42*p.k).toFixed(2)}" fill="url(#xr${v})"${w?' stroke="#ffd24a" stroke-width=".09"':''}/>${i===s.last?`<circle cx="${p.x}" cy="${p.y}" r="${(.1*p.k).toFixed(2)}" fill="#fff"/>`:''}</g>`})}
+    return`<svg class="xb v3" viewBox="-4.2 -4.3 8.4 8.4">${X3DEF}<rect x="-4.2" y="-4.3" width="8.4" height="8.4" fill="transparent"/>${o}${v3sort(L)}<text x="3.95" y="3.9" font-size=".28" fill="rgba(207,227,255,.55)" text-anchor="end">スワイプで回転</text></svg>`}};
+/* ---------- ピラミッド型（ピロス・モザイク）共通 ---------- */
+function pyrMk(N){const pos=[],at=new Map();for(let l=0;l<N;l++)for(let r=0;r<N-l;r++)for(let c=0;c<N-l;c++){at.set(l+','+r+','+c,pos.length);pos.push([l,r,c])}
+  const sup=pos.map(([l,r,c])=>l?[[r,c],[r,c+1],[r+1,c],[r+1,c+1]].map(([a,b])=>at.get((l-1)+','+a+','+b)):[]);
+  const up=pos.map(()=>[]);sup.forEach((S,i)=>S.forEach(j=>up[j].push(i)));
+  const sq=pos.map(([l,r,c])=>{const o=[];for(const[a,b]of[[r-1,c-1],[r-1,c],[r,c-1],[r,c]]){const q=[[a,b],[a,b+1],[a+1,b],[a+1,b+1]].map(([x,y])=>at.get(l+','+x+','+y));if(q.every(x=>x!=null))o.push(q)}return o});
+  return{N,pos,at,sup,up,sq}}
+const pyrAvail=(G,b,i)=>b[i]===-1&&G.sup[i].every(j=>b[j]!==-1);
+const pyrFree=(G,b,i)=>b[i]>=0&&G.up[i].every(j=>b[j]===-1);
+function pyrView(id,s,G,fr,flip,o){o=o||{};const N=G.N,P=v3P(id,flip,o.sc||1),R=.5,L=[],XYZ=i=>{const[l,r,c]=G.pos[i];return[c+l/2-(N-1)/2,(N-1)/2-(r+l/2),R+l*R*Math.SQRT2-(o.zc||0)]};
+  const e=N/2+.25,base=[[-e,-e],[e,-e],[e,e],[-e,e]].map(([x,y])=>P(x,y,-(o.zc||0)));let bg=`<polygon points="${v3poly(base)}" fill="#14245e" stroke="rgba(59,158,255,.7)" stroke-width=".05"/>`;
+  for(let i=0;i<G.pos.length;i++){if(G.pos[i][0]===0){const[x,y,z]=XYZ(i),p=P(x,y,-(o.zc||0));bg+=`<circle cx="${p.x}" cy="${p.y}" r="${(.36*p.k).toFixed(2)}" fill="#0a1433"/>`}}
+  for(let i=0;i<G.pos.length;i++){const v=s.b[i],[x,y,z]=XYZ(i),p=P(x,y,z),rr=(R*.98*p.k).toFixed(2);
+    if(v>=0){const fill=o.fill?o.fill(v):`url(#g${v})`;L.push({d:p.d,s:`<g data-i="${i}"${fr&&o.fresh&&o.fresh.includes(i)?' class="pop"':''}><circle cx="${p.x}" cy="${p.y}" r="${rr}" fill="${fill}"${v===0&&!o.fill?' stroke="rgba(59,158,255,.8)" stroke-width=".04"':''}/>${o.mark&&o.mark.includes(i)?`<circle cx="${p.x}" cy="${p.y}" r="${(R*1.04*p.k).toFixed(2)}" fill="none" stroke="#ffd24a" stroke-width=".08"/>`:''}${o.last===i?`<circle cx="${p.x}" cy="${p.y}" r="${(.1*p.k).toFixed(2)}" fill="#ff4d6d"/>`:''}</g>`})}
+    else if(o.ghost&&o.ghost.includes(i))L.push({d:p.d,s:`<g data-i="${i}"><circle cx="${p.x}" cy="${p.y}" r="${rr}" fill="rgba(59,158,255,.18)" stroke="rgba(59,158,255,.85)" stroke-width=".04" stroke-dasharray=".08 .06"/></g>`})}
+  const vb=o.vb||`-${N*.85} -${N*.8} ${N*1.7} ${N*1.6}`;
+  return`<svg class="xb v3" viewBox="${vb}">${DEFS}${X3DEF}<rect x="-99" y="-99" width="198" height="198" fill="transparent"/>${bg}${v3sort(L)}</svg>`}
+/* ---------- ピロス ---------- */
+const PY=pyrMk(4);
+function pyMoves(s){const p=s.turn,b=s.b,o=[];
+  if(s.ph==='rm'){b.forEach((v,i)=>{if(v===p&&pyrFree(PY,b,i))o.push('x'+i)});o.push('done');return o}
+  const av=[];b.forEach((_,i)=>{if(pyrAvail(PY,b,i))av.push(i)});if(s.res[p]>0)for(const i of av)o.push('p'+i);
+  b.forEach((v,f)=>{if(v!==p||!pyrFree(PY,b,f))return;const lf=PY.pos[f][0];for(const t of av)if(PY.pos[t][0]>lf&&!PY.sup[t].includes(f))o.push('m'+f+'_'+t)});return o}
+GM.pylos={name:'ピロス',sub:'玉を積んでピラミッドの頂上へ',ar:1,side:['白','黒'],unit:'個',cam:{yaw:-.6,pitch:.7},resign:1,
+  tok:g=>`<span class="tk ${g?'bk':'wh'}"></span>`,
+  rules:['各自15個の玉を持ちます。白が先手。4×4のくぼみの上に、4つの玉で支えられた所にだけ玉を置いて、ピラミッドを積み上げていきます。','手番では次のどちらかを行います：①手持ちの玉を1つ、置ける所に置く。②盤上の自分の玉（上に何も乗っていないもの）を1つ、それより高い段の置ける所へ移す（自分が支えている場所には移せません）。②をすると手持ちを1個節約できます。','同じ段で自分の色の玉が2×2の正方形になったら、盤上の自分の玉（上に何も乗っていないもの）を1〜2個取って手持ちに戻せます（取らなくてもかまいません）。','頂上に最後の玉が置かれたら終了し、置いた人の勝ち。また、自分の番に手持ちの玉がなくなった人の負け。','操作：光っている所をタップで手持ちから置く。自分の玉をタップしてから光っている所をタップで移動。盤をスワイプすると回転できます。'],
+  score:s=>s.res,
+  init:()=>({b:Array(30).fill(-1),res:[15,15],turn:0,ph:'play',sel:null,rmN:0}),
+  moves:pyMoves,
+  play(s,m){const p=s.turn;if(!pyMoves(s).includes(m))return 0;s.sel=null;
+    if(m==='done'){s.ph='play';return this.end(s)}
+    if(m[0]==='x'){const i=+m.slice(1);s.b[i]=-1;s.res[p]++;s.rmN++;s.last=null;s.msg=`{${p}}が玉を${s.rmN}個取りました`;if(s.rmN>=2||!pyMoves(s).some(x=>x[0]==='x')){s.ph='play';return this.end(s)}return 2}
+    let t;if(m[0]==='p'){t=+m.slice(1);s.b[t]=p;s.res[p]--}else{const[f,tt]=m.slice(1).split('_').map(Number);t=tt;s.b[f]=-1;s.b[t]=p}
+    s.last=t;s.fresh=[t];s.msg='';
+    if(PY.pos[t][0]===3){s.over={w:p};s.msg='頂上に玉を置きました';return 2}
+    if(PY.sq[t].some(q=>q.every(j=>s.b[j]===p))){s.ph='rm';s.rmN=0;s.msg=`正方形！{${p}}は自分の玉を1〜2個取れます`;return 2}
+    return this.end(s)},
+  end(s){const p=s.turn;s.turn=1-p;s.rmN=0;if(s.res[1-p]<=0){s.over={w:p};s.msg=`{${1-p}}の手持ちの玉がなくなりました`}return 2},
+  acts(s){return s.ph==='rm'?[{k:'done',label:s.rmN?'取るのを終える':'取らずに終える',pri:1}]:[]},act(s,k){return this.play(s,k)},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const M=pyMoves(s),p=s.turn;
+    if(s.ph==='rm')return M.includes('x'+i)?this.play(s,'x'+i):0;
+    if(s.sel!=null){if(M.includes('m'+s.sel+'_'+i))return this.play(s,'m'+s.sel+'_'+i);if(i===s.sel){s.sel=null;return 1}}
+    if(s.b[i]===p&&M.some(m=>m.startsWith('m'+i+'_'))){s.sel=i;return 1}
+    if(M.includes('p'+i))return this.play(s,'p'+i);if(s.sel!=null){s.sel=null;return 1}return 0},
+  view(s,fr,flip){const M=s.over?[]:pyMoves(s),gh=s.sel!=null?M.filter(m=>m.startsWith('m'+s.sel+'_')).map(m=>+m.split('_')[1]):M.filter(m=>m[0]==='p').map(m=>+m.slice(1));
+    const mark=s.ph==='rm'?M.filter(m=>m[0]==='x').map(m=>+m.slice(1)):s.sel!=null?[s.sel]:[];
+    return pyrView('pylos',s,PY,fr,flip,{ghost:s.ph==='rm'?[]:gh,mark,last:s.last,fresh:s.fresh,zc:1,sc:1.05,vb:'-3.6 -3.5 7.2 7.2'})}};
+/* ---------- モザイク ---------- */
+const MZ=pyrMk(7);
+function mzChain(s){const out=[];for(let guard=0;guard<200;guard++){let did=false;for(let i=0;i<MZ.pos.length;i++){if(!pyrAvail(MZ,s.b,i)||!MZ.pos[i][0])continue;const c=[0,0];MZ.sup[i].forEach(j=>{if(s.b[j]<2)c[s.b[j]]++});
+    const w=c[0]>=3?0:c[1]>=3?1:-1;if(w<0||s.res[w]<=0)continue;s.b[i]=w;s.res[w]--;out.push(i);did=true;if(s.res[w]===0)return{out,win:w}}if(!did)break}return{out,win:-1}}
+GM.mosaic={name:'モザイク',sub:'連鎖で積み上がる立体陣取り',ar:1,side:['赤','青'],unit:'個',cam:{yaw:-.6,pitch:.78},resign:1,
+  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
+  rules:['7×7の盤の中央には、どちらのものでもない中立の駒（黄）が最初から置かれています。各自70個の駒を持ち、赤が先手です。','手番では自分の駒を1つ、空いている穴か、となり合う4つの駒が正方形にそろった上（その4つに支えられた所）に置きます。','4つの駒がそろった正方形のうち、3つ以上が同じ色なら、その色の駒が自動的にその上に積まれます（手番に関係なく、相手の色でも）。中立の駒を含む正方形は、残りの3つが同じ色のときだけ積まれます。','自動で積まれた駒がさらに新しい正方形を作ると、連鎖して次々に積まれます。','自分の駒をすべて置き終えた人の勝ち。','操作：光っている所をタップして置きます。盤をスワイプすると回転できます。'],
+  score:s=>s.res,
+  init(){const b=Array(MZ.pos.length).fill(-1);b[MZ.at.get('0,3,3')]=2;return{b,res:[70,70],turn:0}},
+  moves(s){const o=[];s.b.forEach((_,i)=>{if(pyrAvail(MZ,s.b,i))o.push(i)});return o},
+  play(s,i){const p=s.turn;if(!pyrAvail(MZ,s.b,i)||s.res[p]<=0)return 0;s.b[i]=p;s.res[p]--;s.last=i;s.msg='';
+    if(s.res[p]===0){s.over={w:p};s.msg='すべての駒を置き終えました';s.fresh=[i];return 2}
+    const C=mzChain(s);s.fresh=[i].concat(C.out);if(C.out.length)s.msg=`連鎖で${C.out.length}個積まれました`;
+    if(C.win>=0){s.over={w:C.win};s.msg+=`。{${C.win}}がすべての駒を置き終えました`;return 2}
+    s.turn=1-p;if(!this.moves(s).length){const[a,b]=s.res;s.over={w:a<b?0:b<a?1:-1};s.msg='置ける所がなくなりました'}return 2},
+  tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
+  view(s,fr,flip){return pyrView('mosaic',s,MZ,fr,flip,{ghost:s.over?[]:this.moves(s),last:s.last,fresh:s.fresh,fill:v=>`url(#xr${v})`,zc:1.4,sc:.98,vb:'-5.4 -5.2 10.8 10.8'})}};
+EXT_ORDER.push('c3d','pylos','mosaic');
+PVX.c3d=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><polygon points="20,62 70,72 104,52 54,44" fill="#14245e" stroke="#3b9eff"/>';for(let k=0;k<16;k++){const a=k%4,b=k/4|0,x=20+a*12.5+b*8.5,y=62+a*2.5-b*4.5;o+=`<line x1="${x+4}" y1="${y-2}" x2="${x+4}" y2="${y-40}" stroke="#8fb8ff" stroke-width="1"/>`}
+  for(const[x,y,c]of[[24,56,0],[24,47,1],[36,58,1],[49,56,0],[49,47,0],[41,51,1],[61,50,0]])o+=`<circle cx="${x}" cy="${y}" r="4.6" fill="${C2[c]}"/>`;return o};
+PVX.pylos=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><polygon points="22,66 98,66 88,50 32,50" fill="#14245e"/>';const B=(x,y,f)=>o+=pvDisc(x,y,8,f);for(let k=0;k<4;k++)B(36+k*16,58,k%2?'pvB':'pvW');for(let k=0;k<3;k++)B(44+k*16,44,k===1?'pvW':'pvB');for(let k=0;k<2;k++)B(52+k*16,30,k?'pvW':'pvB');B(60,16,'pvW');return o};
+PVX.mosaic=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><polygon points="10,70 110,70 96,52 24,52" fill="#14245e"/>';const c=['#ff4d8d','#3b9eff','#ffd24a'];let q=3;for(let l=0;l<4;l++)for(let k=0;k<7-l*2;k++){q=q*16807%2147483647;o+=`<circle cx="${18+l*12+k*12}" cy="${64-l*10}" r="5.6" fill="${l===0&&k===3?c[2]:c[q%2]}"/>`}return o};
+/* ---------- ラウムシャッハ（5×5×5） ---------- */
+const rsIn=(l,r,f)=>l>=0&&l<5&&r>=0&&r<5&&f>=0&&f<5,rsI=(l,r,f)=>l*25+r*5+f,rsL=i=>[i/25|0,(i/5|0)%5,i%5];
+const RS_D=(()=>{const R=[],B=[],U=[],N=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const z=[a,b,c].filter(x=>x).length;if(z===1)R.push([a,b,c]);if(z===2)B.push([a,b,c]);if(z===3)U.push([a,b,c])}
+  for(const p of[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])for(const s1 of[1,-1])for(const s2 of[1,-1]){const v=[0,0,0];v[p[1]]=s1;v[p[2]]=2*s2;N.push(v)}
+  return{R,B,U,N,Q:R.concat(B,U)}})();
+const RS_G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',U:'U',P:'♟︎'};
+function rsTg(b,i,cap){const p=b[i],o=p[0],t=p[1],[l,r,f]=rsL(i),out=[];
+  const step=(ds,slide)=>{for(const[a,bb,c]of ds){let L=l+a,R=r+bb,F=f+c;while(rsIn(L,R,F)){const j=rsI(L,R,F),q=b[j];if(q){if(q[0]!==o)out.push(j);break}out.push(j);if(!slide)break;L+=a;R+=bb;F+=c}}};
+  if(t==='P'){const d=o?-1:1;if(!cap)for(const[a,bb,c]of[[0,d,0],[d,0,0]]){if(rsIn(l+a,r+bb,f+c)&&!b[rsI(l+a,r+bb,f+c)])out.push(rsI(l+a,r+bb,f+c))}
+    for(const[a,bb,c]of[[0,d,1],[0,d,-1],[d,0,1],[d,0,-1],[d,d,0]]){if(!rsIn(l+a,r+bb,f+c))continue;const j=rsI(l+a,r+bb,f+c);if(cap?true:(b[j]&&b[j][0]!==o))out.push(j)}return out}
+  if(t==='K')step(RS_D.Q,0);else if(t==='N')step(RS_D.N,0);else step(t==='Q'?RS_D.Q:t==='R'?RS_D.R:t==='B'?RS_D.B:RS_D.U,1);return out}
+function rsAtt(b,sq,by){if(sq<0)return false;const[l,r,f]=rsL(sq);
+  const hit=(ds,ty,slide)=>{for(const[a,bb,c]of ds){let L=l+a,R=r+bb,F=f+c;while(rsIn(L,R,F)){const q=b[rsI(L,R,F)];if(q){if(q[0]===by&&ty.includes(q[1]))return true;break}if(!slide)break;L+=a;R+=bb;F+=c}}return false};
+  if(hit(RS_D.Q,'K',0)||hit(RS_D.N,'N',0)||hit(RS_D.R,'RQ',1)||hit(RS_D.B,'BQ',1)||hit(RS_D.U,'UQ',1))return true;
+  const d=by?-1:1;for(const[a,bb,c]of[[0,d,1],[0,d,-1],[d,0,1],[d,0,-1],[d,d,0]]){const L=l-a,R=r-bb,F=f-c;if(rsIn(L,R,F)){const q=b[rsI(L,R,F)];if(q&&q[0]===by&&q[1]==='P')return true}}return false}
+const rsKing=(b,o)=>b.findIndex(p=>p&&p[0]===o&&p[1]==='K');
+const rsProm=(o,j)=>{const[l,r]=rsL(j);return o?l===0&&r===0:l===4&&r===4};
+function rsLegal(s,o){const M=[];s.b.forEach((p,i)=>{if(!p||p[0]!==o)return;for(const t of rsTg(s.b,i,0)){const b=s.b.slice();b[t]=b[i];b[i]=null;if(!rsAtt(b,rsKing(b,o),1-o))M.push([i,t])}});return M}
+const RS_UI={flat:false};
+GM.raum={name:'ラウムシャッハ',sub:'5×5×5の立体チェス',sided:2,side:['白','黒'],resign:1,cam:{yaw:-.5,pitch:.42},
+  ar:()=>RS_UI.flat?10.6/16.9:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
+  rules:['1907年にフェルディナント・マークが考案した立体チェスです。5段（A〜E）の5×5の盤を重ねた125マスで遊びます。白が先手で、白はA・B段、黒はD・E段から始めます。','ルーク：縦・横・上下の6方向。ビショップ：各平面の斜め（立体の辺の方向）12方向。ユニコーン（U）：立体の対角線の8方向。いずれも何マスでも進めます。','クイーン：ルーク＋ビショップ＋ユニコーンの26方向。キング：同じ26方向に1マス。ナイト：（0,1,2）のマス目だけ跳ぶ（飛び越え可）。','ポーン：前（相手側の列）か上（白）／下（黒）に1マス進み、前・上下と横を組み合わせた斜め1マスの敵を取ります。2マス進みやアンパッサン、キャスリングはありません。','白のポーンはE段の5列目、黒のポーンはA段の1列目に着くと、クイーン・ルーク・ビショップ・ナイト・ユニコーンのどれかに昇格します。','チェックメイトで勝ち。ステイルメイト、同じ局面が3回、双方50手ずつポーンの移動も駒取りもない、キング同士だけ、のときは引き分け。','表示：盤をスワイプすると立体表示を回転できます。「平面表示」で5段を並べた表示に切り替えられます。'],
+  init(){const b=Array(125).fill(null),R1=['R','N','K','N','R'],R2=['B','U','Q','B','U'];
+    for(let f=0;f<5;f++){b[rsI(0,0,f)]=[0,R1[f]];b[rsI(0,1,f)]=[0,'P'];b[rsI(1,0,f)]=[0,R2[f]];b[rsI(1,1,f)]=[0,'P'];b[rsI(4,4,f)]=[1,R1[f]];b[rsI(4,3,f)]=[1,'P'];b[rsI(3,4,f)]=[1,R2[f]];b[rsI(3,3,f)]=[1,'P']}
+    const s={b,turn:0,half:0,sel:null,pend:null};repInc(s,hkey(b.map(p=>p?p[0]+p[1]:'.'),0));return s},
+  moves(s){const o=[];for(const[f,t]of rsLegal(s,s.turn)){if(s.b[f][1]==='P'&&rsProm(s.turn,t))for(const q of['Q','N'])o.push([f,t,q]);else o.push([f,t])}return o},
+  play(s,m){const[f,t,q]=m,o=s.turn,p=s.b[f];if(!rsLegal(s,o).some(x=>x[0]===f&&x[1]===t))return 0;const cap=!!s.b[t];s.b[t]=p[1]==='P'&&rsProm(o,t)?[o,q||'Q']:p;s.b[f]=null;
+    s.half=p[1]==='P'||cap?0:(s.half||0)+1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.pend=null;s.turn=1-o;s.msg='';const Q=1-o,chk=rsAtt(s.b,rsKing(s.b,Q),o);
+    const r=repInc(s,hkey(s.b.map(x=>x?x[0]+x[1]:'.'),Q));
+    if(!rsLegal(s,Q).length){s.over={w:chk?o:-1};s.msg=chk?'チェックメイト':'ステイルメイト'}
+    else if(s.b.filter(Boolean).length===2){s.over={w:-1};s.msg='キング同士だけになりました'}
+    else if(r>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}else if(s.half>=100){s.over={w:-1};s.msg='50手ルール'}else if(chk)s.msg=`{${Q}}にチェック`;return 2},
+  tap(s,ev){if(s.pend)return 0;const i=idx(ev);if(i<0)return 0;const o=s.turn,L=rsLegal(s,o);
+    if(s.sel!=null){const m=L.find(m=>m[0]===s.sel&&m[1]===i);if(m){if(s.b[m[0]][1]==='P'&&rsProm(o,i)){s.pend=m;return 1}return this.play(s,m)}}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  acts(s){return s.pend?[['Q','クイーン'],['R','ルーク'],['B','ビショップ'],['N','ナイト'],['U','ユニコーン']].map(([k,l])=>({k:'pr'+k,label:l+'に昇格',pri:k==='Q'})).concat([{k:'prX',label:'やめる'}]):[]},
+  act(s,k){if(!s.pend)return 0;if(k==='prX'){s.pend=null;s.sel=null;return 1}return this.play(s,[s.pend[0],s.pend[1],k.slice(2)])},
+  uacts:()=>[{k:'ui:flat',label:RS_UI.flat?'立体表示':'平面表示'}],uact(k){if(k==='flat')RS_UI.flat=!RS_UI.flat},
+  view(s,fr,flip){const o=s.turn,L=s.over?[]:rsLegal(s,o),tg=s.sel!=null?L.filter(m=>m[0]===s.sel).map(m=>m[1]):[],kq=s.over?-1:rsKing(s.b,o),chk=kq>=0&&rsAtt(s.b,kq,1-o);
+    const glyph=(p,x,y,sz)=>`<text x="${x}" y="${y}" class="gl" font-size="${sz}" text-anchor="middle" dominant-baseline="central" fill="${p[0]?'#070b1c':'#f4f8ff'}" stroke="${p[0]?'#3b9eff':'#000'}" stroke-width="${sz*.045}" font-weight="900">${RS_G[p[1]]}</text>`;
+    if(RS_UI.flat){let out='';for(let l=0;l<5;l++){const slot=flip?l:4-l,gx=(slot%2)*5.6,gy=(slot/2|0)*5.75+.45;
+        out+=`<text x="${gx+2.5}" y="${gy-.12}" font-size=".38" font-weight="800" fill="#cfe3ff" text-anchor="middle">${'ABCDE'[l]}段</text>`;
+        for(let r=0;r<5;r++)for(let f=0;f<5;f++){const i=rsI(l,r,f),x=gx+(flip?4-f:f),y=gy+(flip?r:4-r),p=s.b[i];
+          out+=`<rect data-i="${i}" x="${x}" y="${y}" width="1" height="1" fill="${(l+r+f)%2?'#192a66':'#2f4796'}"/>`;
+          if(s.last&&s.last.includes(i))out+=`<rect x="${x}" y="${y}" width="1" height="1" fill="rgba(59,158,255,.3)" pointer-events="none"/>`;if(chk&&i===kq)out+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" fill="none" stroke="#ff4d6d" stroke-width=".08" pointer-events="none"/>`;
+          if(p)out+=`<g data-at="${i}" pointer-events="none">${glyph(p,x+.5,y+.55,.82)}</g>`;if(i===s.sel)out+=xsel(x+.5,y+.5,.46);if(tg.includes(i))out+=p?xring(x+.5,y+.5,.44):xhint(x+.5,y+.5,.14)}}
+      return xsvg('0 0 10.6 16.9',out)}
+    const P=v3P('raum',flip,.98),Lq=[],Lp=[],X=(r,f)=>[f-2,r-2];
+    for(let i=0;i<125;i++){const[l,r,f]=rsL(i),[x,y]=X(r,f),z=l*1.25-2.5,c=[[-.46,-.46],[.46,-.46],[.46,.46],[-.46,.46]].map(([a,b])=>P(x+a,y+b,z)),pc=P(x,y,z);
+      const hl=s.last&&s.last.includes(i)?'rgba(59,158,255,.75)':chk&&i===kq?'#ff4d6d':(l+r+f)%2?'rgba(25,42,102,.62)':'rgba(63,92,180,.5)';
+      Lq.push({d:pc.d-.3,s:`<polygon data-i="${i}" points="${v3poly(c)}" fill="${hl}" stroke="rgba(120,170,255,.35)" stroke-width=".02"/>`});
+      const p=s.b[i],q=P(x,y,z+.32);if(p)Lp.push({d:q.d,s:`<g data-i="${i}"><circle cx="${q.x}" cy="${q.y}" r="${(.36*q.k).toFixed(2)}" fill="${i===s.sel?'rgba(255,210,74,.55)':'rgba(10,18,48,.25)'}"/>${glyph(p,q.x,q.y,(.62*q.k).toFixed(2))}</g>`});
+      if(tg.includes(i))Lp.push({d:q.d+.01,s:`<circle data-i="${i}" cx="${q.x}" cy="${q.y}" r="${(.2*q.k).toFixed(2)}" fill="${p?'rgba(255,77,109,.85)':'rgba(59,158,255,.85)'}" stroke="#fff" stroke-width=".03"/>`})}
+    let lab='';for(let l=0;l<5;l++){const q=P(-2.95,-2.6,l*1.25-2.5);lab+=`<text x="${q.x}" y="${q.y}" font-size=".34" font-weight="800" fill="#8fb8ff" text-anchor="middle">${'ABCDE'[l]}</text>`}
+    return`<svg class="xb v3" viewBox="-4.4 -4.4 8.8 8.8"><rect x="-4.4" y="-4.4" width="8.8" height="8.8" fill="transparent"/>${v3sort(Lq)}${lab}${v3sort(Lp)}</svg>`}};
+EXT_ORDER.push('raum');
+PVX.raum=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let l=0;l<3;l++){const y=62-l*22;o+=`<polygon points="${20},${y} ${84},${y} ${100},${y-14} ${36},${y-14}" fill="${l%2?'rgba(63,92,180,.55)':'rgba(25,42,102,.75)'}" stroke="#3b9eff" stroke-width=".8"/>`}
+  for(const[x,y,g,c]of[[44,58,'♜','#f4f8ff'],[66,56,'♚','#f4f8ff'],[58,36,'U','#070b1c'],[76,14,'♛','#070b1c']])o+=`<text x="${x}" y="${y}" font-size="15" font-weight="900" text-anchor="middle" fill="${c}" stroke="#3b9eff" stroke-width=".6">${g}</text>`;return o};
+/* ---------- アバロン ---------- */
+const AB=(()=>{const cells=[],at=new Map();for(let r=-4;r<=4;r++)for(let q=-4;q<=4;q++)if(Math.abs(q+r)<=4){at.set(q+','+r,cells.length);cells.push([q,r])}return{cells,at}})();
+const abAt=(q,r)=>{const v=AB.at.get(q+','+r);return v==null?-1:v};
+function abGroups(b,p){const o=[];b.forEach((v,i)=>{if(v!==p)return;o.push([i]);const[q,r]=AB.cells[i];for(const[dq,dr]of HX.slice(0,3)){const j=abAt(q+dq,r+dr);if(j<0||b[j]!==p)continue;o.push([i,j]);const k=abAt(q+2*dq,r+2*dr);if(k>=0&&b[k]===p)o.push([i,j,k])}});return o}
+/* 移動の判定：結果 {b,out} か null */
+function abTry(b,g,d,p){const[dq,dr]=HX[d],n=g.length,C=g.map(i=>AB.cells[i]);
+  let inline=n===1;if(n>1){const[aq,ar]=C[0],[bq,br]=C[1],ax=[bq-aq,br-ar];inline=(ax[0]===dq&&ax[1]===dr)||(ax[0]===-dq&&ax[1]===-dr)}
+  const nb=b.slice();let out=0;
+  if(!inline){for(const[q,r]of C){const j=abAt(q+dq,r+dr);if(j<0||b[j]!==-1)return null}g.forEach(i=>nb[i]=-1);C.forEach(([q,r])=>nb[abAt(q+dq,r+dr)]=p);return{b:nb,out}}
+  const sc=g.map(i=>{const[q,r]=AB.cells[i];return q*dq+r*dr}),lead=g[sc.indexOf(Math.max(...sc))],[lq,lr]=AB.cells[lead];
+  let k=0,q=lq+dq,r=lr+dr;while(abAt(q,r)>=0&&b[abAt(q,r)]===1-p){k++;q+=dq;r+=dr}
+  const end=abAt(q,r);if(k===0){if(end<0||b[end]!==-1)return null}else{if(k>=n||k>2)return null;if(end>=0&&b[end]!==-1)return null;
+    if(end>=0)nb[end]=1-p;else out=1}
+  const tail=g[sc.indexOf(Math.min(...sc))];nb[tail]=-1;const f=abAt(lq+dq,lr+dr);nb[f]=p;return{b:nb,out}}
+GM.abalone={name:'アバロン',sub:'玉を押し出す六角形の盤',ar:1,sided:2,side:['黒','白'],unit:'個',resign:1,
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  rules:['黒が先手。61マスの六角形の盤で、各自14個の玉を使います。','手番では、一直線に並んだ自分の玉1〜3個を、となりのマスへ1マス動かします。並びと同じ向きに動かす（縦移動）ことも、並びと平行に横へずらす（横移動）こともできます。横移動は行き先がすべて空いている必要があります。','縦移動で、相手の玉を押せます（相撲）：自分の玉の数が相手より多いとき（3対2、3対1、2対1）、押した先が空きマスか盤の外なら押せます。自分の玉が後ろにあると押せません。','相手の玉を6個盤の外に押し出したら勝ち。','操作：動かしたい自分の玉を1〜3個タップして選び、表示される矢印で方向を選びます。'],
+  score:s=>s.out,
+  init(){const b=Array(61).fill(-1);AB.cells.forEach(([q,r],i)=>{if(r===4||r===3||(r===2&&q>=-2&&q<=0))b[i]=0;if(r===-4||r===-3||(r===-2&&q>=0&&q<=2))b[i]=1});return{b,turn:0,out:[0,0],sel:[]}},
+  moves(s){const o=[];for(const g of abGroups(s.b,s.turn))for(let d=0;d<6;d++)if(abTry(s.b,g,d,s.turn))o.push([g,d]);return o},
+  play(s,[g,d]){const p=s.turn,R=abTry(s.b,g,d,p);if(!R||!g.every(i=>s.b[i]===p))return 0;const[dq,dr]=HX[d];
+    s.mv=g.map(i=>{const[q,r]=AB.cells[i];return[i,abAt(q+dq,r+dr)]});const before=s.b;s.b=R.b;s.sel=[];s.last=s.mv.map(x=>x[1]);
+    s.out[p]+=R.out;s.msg=R.out?`{${p}}が玉を押し出しました`:'';if(s.out[p]>=6){s.over={w:p};s.msg='6個押し出しました';return 2}s.turn=1-p;return 2},
+  tap(s,ev){const a=ev.target.closest('[data-a]');if(a&&s.sel.length)return this.play(s,[s.sel,+a.dataset.a]);
+    const i=idx(ev);if(i<0)return 0;if(s.b[i]!==s.turn){if(s.sel.length){s.sel=[];return 1}return 0}
+    let sel=s.sel.includes(i)?s.sel.filter(x=>x!==i):s.sel.concat(i);const ok=abGroups(s.b,s.turn).some(g=>g.length===sel.length&&g.every(x=>sel.includes(x)));
+    if(!ok)sel=[i];s.sel=abGroups(s.b,s.turn).find(g=>g.length===sel.length&&g.every(x=>sel.includes(x)))||[i];if(!sel.length)s.sel=[];return 1},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const[q,r]=AB.cells[i];return hxXY(flip?-q:q,flip?-r:r,1)})},
+  view(s,fr,flip){const P=i=>{const[q,r]=AB.cells[i];return hxXY(flip?-q:q,flip?-r:r,1)};let o=`<path d="${hxPath(0,0,9.6).replace(/M|L/g,m=>m)}" fill="#14245e" transform="rotate(30)"/>`;
+    for(let i=0;i<61;i++){const[x,y]=P(i);o+=`<circle data-i="${i}" cx="${x}" cy="${y}" r=".8" fill="#0a1433" stroke="rgba(59,158,255,.25)" stroke-width=".05"/>`}
+    for(let i=0;i<61;i++){const[x,y]=P(i),v=s.b[i];if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xstone(x,y,.78,v)}</g>`;if(s.sel.includes(i))o+=xsel(x,y,.82)}
+    if(s.sel.length&&!s.over){const C=s.sel.map(P),cx=C.reduce((a,c)=>a+c[0],0)/C.length,cy=C.reduce((a,c)=>a+c[1],0)/C.length;
+      for(let d=0;d<6;d++){if(!abTry(s.b,s.sel,d,s.turn))continue;const[dq,dr]=HX[d],[vx,vy]=hxXY(flip?-dq:dq,flip?-dr:dr,1),L=Math.hypot(vx,vy),ux=vx/L,uy=vy/L,ex=cx+ux*(1.3+(s.sel.length>1?.9:0)*Math.abs(ux*(C[C.length-1][0]-C[0][0])+uy*(C[C.length-1][1]-C[0][1]))/2.2),ey=cy+uy*(1.3+(s.sel.length>1?.9:0)*Math.abs(ux*(C[C.length-1][0]-C[0][0])+uy*(C[C.length-1][1]-C[0][1]))/2.2);
+        o+=`<g data-a="${d}"><circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r=".62" fill="${XHI}" stroke="#fff" stroke-width=".06"/><path d="M${(ex+ux*.38).toFixed(2)} ${(ey+uy*.38).toFixed(2)}L${(ex-ux*.25-uy*.3).toFixed(2)} ${(ey-uy*.25+ux*.3).toFixed(2)}L${(ex-ux*.25+uy*.3).toFixed(2)} ${(ey-uy*.25-ux*.3).toFixed(2)}Z" fill="#021029"/></g>`}}
+    return xsvg('-9.4 -8.4 18.8 16.8',o)}};
+/* ---------- オービト ---------- */
+const OB_O=[0,1,2,3,7,11,15,14,13,12,8,4],OB_I=[5,6,10,9];
+const OB_L=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+function obRot(b){const o=b.slice(),mv=[];for(const R of[OB_O,OB_I])R.forEach((c,k)=>{const t=R[(k-1+R.length)%R.length];o[t]=b[c];if(b[c]>=0)mv.push([c,t])});return{b:o,mv}}
+const obWin=(b,p)=>OB_L.filter(L=>L.every(i=>b[i]===p));
+GM.orbito={name:'オービト',sub:'盤が回る四目並べ',ar:1,side:['黒','白'],resign:1,
+  tok:g=>`<span class="tk ${g?'wh':'bk'}"></span>`,
+  rules:['4×4の盤で、各自8個の玉を使います。黒が先手。','手番では次の順に行います：①（してもしなくてもよい）相手の玉を1つ、縦か横のとなりの空いているマスへ動かす。②自分の玉を1つ空いているマスに置く。③盤を回す：すべての玉が、外周の12マスと内側の4マスの軌道にそって、反時計回りに1マス進みます（自動）。','回した後に、縦・横・斜めに自分の玉が4つ並んでいたら勝ち。相手の玉が4つ並んでいたら相手の勝ち。両者が同時に並んだら引き分け。','16個すべて置いても決着しないときは、盤をさらに最大5回回して、そのたびに判定します。それでも決着しなければ引き分け。','操作：相手の玉を動かすときは、相手の玉→行き先の順にタップ。そのあと空いているマスをタップして自分の玉を置きます。'],
+  init:()=>({b:Array(16).fill(-1),hand:[8,8],turn:0,sel:null,pend:null}),
+  moves(s){const p=s.turn,q=1-p,o=[],mvs=[null];s.b.forEach((v,i)=>{if(v!==q)return;const r=i>>2,c=i&3;for(const[dr,dc]of D4){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<4&&cc>=0&&cc<4&&s.b[rr*4+cc]<0)mvs.push([i,rr*4+cc])}});
+    for(const m of mvs){const b=s.b.slice();if(m){b[m[1]]=q;b[m[0]]=-1}b.forEach((v,i)=>{if(v<0)o.push([m?m[0]:-1,m?m[1]:-1,i])})}return o},
+  play(s,[f,t,i]){const p=s.turn,q=1-p,b=s.b.slice();if(f>=0){if(b[f]!==q||b[t]!==-1||Math.abs((f>>2)-(t>>2))+Math.abs((f&3)-(t&3))!==1)return 0;b[t]=q;b[f]=-1}if(b[i]!==-1||s.hand[p]<=0)return 0;
+    b[i]=p;s.hand[p]--;s.sel=null;s.pend=null;s.placed=i;const R=obRot(b);s.b=R.b;s.mv=R.mv;s.last=R.mv.find(x=>x[0]===i)[1];s.msg=f>=0?`{${p}}が相手の玉を動かしてから置きました`:'';
+    if(this.judge(s))return 2;
+    if(!s.hand[0]&&!s.hand[1]){for(let k=1;k<=5;k++){const R2=obRot(s.b);s.b=R2.b;s.mv=null;s.msg=`全部置いたので盤を回します（${k}回目）`;if(this.judge(s))return 2}s.over={w:-1};s.msg='5回回しても4つ並びませんでした';return 2}
+    s.turn=q;return 2},
+  judge(s){const a=obWin(s.b,0),c=obWin(s.b,1);if(!a.length&&!c.length)return false;s.win=[].concat(...a,...c);s.over={w:a.length&&c.length?-1:a.length?0:1};if(a.length&&c.length)s.msg='両者が同時に4つ並びました';return true},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const p=s.turn,q=1-p;
+    if(s.pend){if(i===s.pend.t){s.pend=null;return 1}if(s.b[i]===-1&&i!==s.pend.t||i===s.pend.f)return i===s.pend.f?this.play(s,[s.pend.f,s.pend.t,i]):this.play(s,[s.pend.f,s.pend.t,i]);return 0}
+    if(s.sel!=null){const r=s.sel>>2,c=s.sel&3;if(s.b[i]===-1&&Math.abs((i>>2)-r)+Math.abs((i&3)-c)===1){s.pend={f:s.sel,t:i};s.sel=null;return 1}s.sel=null;if(s.b[i]!==q)return 1}
+    if(s.b[i]===q){s.sel=i;return 1}if(s.b[i]===-1)return this.play(s,[-1,-1,i]);return 0},
+  anim(s,bd){svgAnim(bd,s,i=>[(i&3)+.5,(i>>2)+.5])},
+  view(s,fr){const b=s.b.slice();if(s.pend){b[s.pend.t]=b[s.pend.f];b[s.pend.f]=-1}const P=i=>[(i&3)+.5,(i>>2)+.5];
+    let o=`<rect x="-.15" y="-.15" width="4.3" height="4.3" rx=".5" fill="#0a1230"/><rect x=".5" y=".5" width="3" height="3" rx=".5" fill="none" stroke="rgba(59,158,255,.45)" stroke-width=".05"/><rect x="1.5" y="1.5" width="1" height="1" rx=".3" fill="none" stroke="rgba(255,210,74,.5)" stroke-width=".05"/>`;
+    o+=`<path d="M3.9 1.3A1.6 1.6 0 0 0 3.2 .3" fill="none" stroke="rgba(59,158,255,.7)" stroke-width=".05"/><path d="M3.1 .2l.2 .25.05-.3z" fill="rgba(59,158,255,.9)"/>`;
+    const sr=s.sel!=null?[s.sel]:[],nb=s.sel!=null?D4.map(([dr,dc])=>{const r=(s.sel>>2)+dr,c=(s.sel&3)+dc;return r>=0&&r<4&&c>=0&&c<4&&b[r*4+c]<0?r*4+c:-1}).filter(x=>x>=0):[];
+    for(let i=0;i<16;i++){const[x,y]=P(i),v=b[i];o+=`<circle data-i="${i}" cx="${x}" cy="${y}" r=".4" fill="#14245e"/>`;
+      if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xstone(x,y,.37,v,s.win&&s.win.includes(i)?' class="wn"':'')}</g>`;if(sr.includes(i))o+=xsel(x,y,.42);if(nb.includes(i))o+=xhint(x,y,.12);if(i===s.last&&!s.pend)o+=xlast(x,y,.08)}
+    const hand=(p,y)=>{let h='';for(let k=0;k<s.hand[p];k++)h+=xstone(.3+k*.48,y,.18,p);return h};
+    return xsvg('-.2 -.75 4.4 5.5',o+hand(1,-.45)+hand(0,4.45))}};
+/* ---------- ノナガ ---------- */
+const NG_K=(q,r)=>q+','+r;
+function ngNb(T,q,r){return HX.map(([dq,dr])=>T.has(NG_K(q+dq,r+dr)))}
+function ngConn(T){const a=[...T];if(!a.length)return true;const seen=new Set([a[0]]),st=[a[0]];while(st.length){const[q,r]=st.pop().split(',').map(Number);for(const[dq,dr]of HX){const k=NG_K(q+dq,r+dr);if(T.has(k)&&!seen.has(k)){seen.add(k);st.push(k)}}}return seen.size===T.size}
+function ngPieceMoves(s,p){const T=new Set(s.t.map(([q,r])=>NG_K(q,r))),occ=new Set(s.p.map(([q,r])=>NG_K(q,r))),o=[];
+  s.p.forEach(([q,r,c],k)=>{if(c!==p)return;for(const[dq,dr]of HX){let x=q,y=r,n=0;while(T.has(NG_K(x+dq,y+dr))&&!occ.has(NG_K(x+dq,y+dr))){x+=dq;y+=dr;n++}if(n)o.push([k,x,y])}});return o}
+function ngTileFrom(s){const T=new Set(s.t.map(([q,r])=>NG_K(q,r))),occ=new Set(s.p.map(([q,r])=>NG_K(q,r)));
+  return s.t.map(([q,r],k)=>{if(occ.has(NG_K(q,r))||(s.lt&&s.lt[0]===q&&s.lt[1]===r))return -1;const nb=ngNb(T,q,r);if(!nb.some((x,j)=>!x&&!nb[(j+1)%6]))return -1;const T2=new Set(T);T2.delete(NG_K(q,r));return ngConn(T2)?k:-1}).filter(k=>k>=0)}
+function ngTileTo(s,k){const[q0,r0]=s.t[k],T=new Set(s.t.map(([q,r])=>NG_K(q,r)));T.delete(NG_K(q0,r0));const cand=new Map();
+  for(const key of T){const[q,r]=key.split(',').map(Number);for(const[dq,dr]of HX){const x=q+dq,y=r+dr,kk=NG_K(x,y);if(T.has(kk)||(x===q0&&y===r0))continue;if(ngNb(T,x,y).filter(Boolean).length>=2)cand.set(kk,[x,y])}}return[...cand.values()]}
+const ngWin=(P,p)=>{const m=P.filter(x=>x[2]===p);const adj=(a,b)=>HX.some(([dq,dr])=>a[0]+dq===b[0]&&a[1]+dr===b[1]);const e=[adj(m[0],m[1]),adj(m[1],m[2]),adj(m[0],m[2])].filter(Boolean).length;return e>=2};
+GM.nonaga={name:'ノナガ',sub:'動く六角タイルの上で3つ集める',ar:1,side:['赤','黒'],resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#2a2f45':C2[0]};box-shadow:inset 0 0 0 2px ${g?'#8fb8ff':'#ffb3cf'}"></span>`,
+  rules:['19枚の六角形のタイルでできた盤の上で、各自3個の駒を使います。赤が先手。','手番では①自分の駒を1つ、6方向のどれかへ、タイルの端か他の駒にぶつかるまで「まっすぐすべらせ」ます（途中で止まれません）。②駒の乗っていないタイルを1枚外し、別の場所へ移します。','外せるタイルは、盤のふちにあって、となり合う2辺が空いている（すっと抜き出せる）ものだけです。相手が直前に動かしたタイルは外せません。盤が2つに分かれてしまう外し方もできません。','タイルの置き先は、2枚以上のタイルに接する空きの場所です（元の場所には戻せません）。','自分の3つの駒がすべてとなり合ったら（一直線・三角・くの字のどれでも）勝ち。駒を動かした時点でそろえば、タイルを動かさずに勝ちです。','このアプリでは、同じ局面が3回現れたら引き分けにします。','操作：駒→行き先、次にタイル→置き先の順にタップ。'],
+  init(){const t=[];for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++)if(Math.abs(q+r)<=2)t.push([q,r]);const p=[[2,0,0],[-2,2,0],[0,-2,0],[0,2,1],[-2,0,1],[2,-2,1]];return{t,p,turn:0,ph:'piece',sel:null,lt:null}},
+  moves(s){if(s.ph==='tile'){const o=[];for(const k of ngTileFrom(s))for(const[x,y]of ngTileTo(s,k))o.push(['t',k,x,y]);return o}return ngPieceMoves(s,s.turn).map(m=>['p',...m])},
+  key:s=>xkey(s.t.map(x=>x.join()).sort(),s.p.map(x=>x.join()).sort(),s.turn,s.ph),
+  play(s,m){const p=s.turn;s.sel=null;
+    if(m[0]==='p'){if(s.ph!=='piece')return 0;const[,k,x,y]=m;if(!ngPieceMoves(s,p).some(z=>z[0]===k&&z[1]===x&&z[2]===y))return 0;const P0=[s.p[k][0],s.p[k][1]];s.p[k]=[x,y,p];s.mvp=[P0,[x,y]];s.last=null;s.msg='';
+      if(ngWin(s.p,p)){s.over={w:p};s.msg='3つの駒がそろいました';return 2}s.ph='tile';if(!ngTileFrom(s).some(k=>ngTileTo(s,k).length)){s.ph='piece';s.turn=1-p;s.msg='動かせるタイルがないので手番終了'}return 2}
+    if(s.ph!=='tile')return 0;const[,k,x,y]=m;if(!ngTileFrom(s).includes(k)||!ngTileTo(s,k).some(([a,b])=>a===x&&b===y))return 0;s.t[k]=[x,y];s.lt=[x,y];s.ph='piece';s.turn=1-p;s.msg='';s.mvp=null;
+    if(!ngPieceMoves(s,1-p).length){s.over={w:p};s.msg=`{${1-p}}は動かせる駒がありません`}else if(repInc(s,this.key(s))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const a=ev.target.closest('[data-a]');if(a&&s.ph==='tile'&&s.sel!=null){const[x,y]=a.dataset.a.split(',').map(Number);return this.play(s,['t',s.sel,x,y])}
+    const pc=ev.target.closest('[data-c]');const i=idx(ev);
+    if(s.ph==='piece'){const M=ngPieceMoves(s,s.turn);if(pc){const k=+pc.dataset.c;if(s.p[k][2]===s.turn&&M.some(m=>m[0]===k)){s.sel=s.sel===k?null:k;return 1}}
+      if(s.sel!=null&&i>=0){const[x,y]=s.t[i];const m=M.find(m=>m[0]===s.sel&&m[1]===x&&m[2]===y);if(m)return this.play(s,['p',...m])}if(s.sel!=null){s.sel=null;return 1}return 0}
+    if(i>=0&&ngTileFrom(s).includes(i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  view(s,fr){const S=.98,P=(q,r)=>hxXY(q,r,1);const all=s.t.map(([q,r])=>P(q,r));let ghosts=[];const tf=s.ph==='tile'&&!s.over?ngTileFrom(s):[];if(s.ph==='tile'&&s.sel!=null)ghosts=ngTileTo(s,s.sel);
+    const pts=all.concat(ghosts.map(([q,r])=>P(q,r))),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,w=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))+2.6;
+    let o='';const occ=new Set(s.p.map(([q,r])=>NG_K(q,r)));
+    s.t.forEach(([q,r],k)=>{const[x,y]=P(q,r),lt=s.lt&&s.lt[0]===q&&s.lt[1]===r;o+=`<path data-i="${k}" d="${hxPath(x,y,S)}" fill="${k===s.sel&&s.ph==='tile'?'#3b6fd6':lt?'#2a4aa8':'#1d3270'}" stroke="${tf.includes(k)?'#ffd24a':'#0a1230'}" stroke-width="${tf.includes(k)?.1:.08}"/>`});
+    ghosts.forEach(([q,r])=>{const[x,y]=P(q,r);o+=`<path data-a="${q},${r}" d="${hxPath(x,y,S*.92)}" fill="rgba(59,158,255,.22)" stroke="#3b9eff" stroke-width=".06" stroke-dasharray=".18 .12"/>`});
+    const M=s.ph==='piece'&&s.sel!=null?ngPieceMoves(s,s.turn).filter(m=>m[0]===s.sel):[];
+    s.p.forEach(([q,r,c],k)=>{const[x,y]=P(q,r);o+=`<g data-c="${k}"><circle cx="${x}" cy="${y}" r=".58" fill="${c?'#2a2f45':C2[0]}" stroke="${c?'#8fb8ff':'#ffb3cf'}" stroke-width=".1"/>${k===s.sel&&s.ph==='piece'?xsel(x,y,.7):''}</g>`});
+    M.forEach(([,x,y])=>{const k=s.t.findIndex(t=>t[0]===x&&t[1]===y),[px,py]=P(x,y);o+=`<circle data-i="${k}" cx="${px}" cy="${py}" r=".26" fill="rgba(59,158,255,.85)"/>`});
+    return xsvg(`${(cx-w/2).toFixed(2)} ${(cy-w/2).toFixed(2)} ${w.toFixed(2)} ${w.toFixed(2)}`,o)}};
+EXT_ORDER.push('abalone','orbito','nonaga');
+PVX.abalone=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><path d="'+hxPath(60,40,44)+'" fill="#14245e" transform="rotate(30 60 40)"/>';for(let r=-3;r<=3;r++)for(let q=-4;q<=4;q++){if(Math.abs(q+r)>4||Math.abs(q)>4)continue;const[x,y]=hxXY(q,r,5.6);const v=r>=2?'pvB':r<=-2?'pvW':null;o+=v?pvDisc(60+x,40+y,4.4,v):`<circle cx="${60+x}" cy="${40+y}" r="4" fill="#0a1433"/>`}return o};
+PVX.orbito=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><rect x="30" y="2" width="76" height="76" rx="10" fill="#14245e"/><rect x="40" y="12" width="56" height="56" rx="8" fill="none" stroke="rgba(59,158,255,.5)"/>';const m=['b..w','.wb.','.b..','w..b'];m.forEach((row,r)=>[...row].forEach((v,c)=>{const x=40+c*18.6,y=12+r*18.6;o+=v==='.'?`<circle cx="${x}" cy="${y}" r="6.6" fill="#0a1433"/>`:pvDisc(x,y,7,v==='b'?'pvB':'pvW')}));return o};
+PVX.nonaga=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++){if(Math.abs(q+r)>2)continue;const[x,y]=hxXY(q,r,8.4);o+=`<path d="${hxPath(60+x,40+y,8.2)}" fill="#1d3270" stroke="#0a1230" stroke-width="1"/>`}
+  for(const[q,r,c]of[[2,0,0],[-1,1,0],[0,-2,0],[0,2,1],[-2,0,1],[1,-1,1]]){const[x,y]=hxXY(q,r,8.4);o+=`<circle cx="${60+x}" cy="${40+y}" r="4.8" fill="${c?'#2a2f45':C2[0]}" stroke="${c?'#8fb8ff':'#ffb3cf'}" stroke-width="1.2"/>`}return o};
+/* ---------- チェス系の共通表示（8×8 SVG） ---------- */
+const cgl=(p,x,y,sz,G)=>`<text x="${x}" y="${y}" class="gl" font-size="${sz}" text-anchor="middle" dominant-baseline="central" fill="${p[0]?'#070b1c':'#f4f8ff'}" stroke="${p[0]?'#3b9eff':'#000'}" stroke-width="${(sz*.045).toFixed(3)}" font-weight="900">${(G||CG)[p[1]]||p[1]}</text>`;
+function c8view(s,flip,o){const V=i=>flip?63-i:i,P=i=>[V(i)%8+.5,(V(i)>>3)+.5+(o.top||0)];let h='';
+  for(let i=0;i<64;i++){const[x,y]=P(i),r=i>>3,c=i&7;h+=`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="${o.plain?((r+c)%2?'#22377f':'#22377f'):(r+c)%2?'#192a66':'#2f4796'}"/>`;
+    if(s.last&&s.last.includes(i))h+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="rgba(59,158,255,.32)" pointer-events="none"/>`;if(o.chk===i)h+=`<rect x="${x-.46}" y="${y-.46}" width=".92" height=".92" fill="none" stroke="#ff4d6d" stroke-width=".08" pointer-events="none"/>`}
+  if(o.plain)for(let k=1;k<8;k++)h+=`<path d="M${k} ${o.top||0}v8M0 ${k+(o.top||0)}h8" stroke="rgba(120,170,255,.45)" stroke-width=".03" pointer-events="none"/>`;
+  for(let i=0;i<64;i++){const p=s.b[i],[x,y]=P(i);if(p)h+=`<g data-at="${i}" pointer-events="none"${o.pm&&o.pm[i]?' opacity=".999"':''}>${cgl(p,x,y+.04,.84,o.G)}${o.mark&&o.mark(p,i)?`<circle cx="${x+.32}" cy="${y-.32}" r=".09" fill="#ffd24a"/>`:''}</g>`;
+    if(i===s.sel)h+=xsel(x,y,.47);if(o.tg&&o.tg.has(i))h+=p?xring(x,y,.45):xhint(x,y,.14)}
+  return h}
+const c8anim=(bd,s,flip,top)=>svgAnim(bd,s,i=>{const v=flip?63-i:i;return[v%8+.5,(v>>3)+.5+(top||0)]});
+/* ---------- クレイジーハウス ---------- */
+const ZH_T=['Q','R','B','N','P'];
+function zhLegal(s,o){const M=chLegal(s,o).map(m=>Object.assign({},m));const hd=s.hd[o];
+  for(const t of ZH_T){if(!hd[t])continue;for(let i=0;i<64;i++){if(s.b[i])continue;if(t==='P'&&((i>>3)===0||(i>>3)===7))continue;const b=s.b.slice();b[i]=[o,t];if(!chAtt(b,chKing(b,o),1-o))M.push({d:t,t:i})}}return M}
+GM.zh={name:'クレイジーハウス',sub:'取った駒を打てるチェス',ar:8/10.3,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
+  rules:['チェスのルールに、将棋のような「持ち駒」を加えたゲームです。白が先手。駒の動き・キャスリング・アンパッサン・プロモーションは通常のチェスと同じです。','取った相手の駒は自分の色になって持ち駒になります。手番では、盤上の駒を動かすかわりに、持ち駒を1つ空いているマスに打てます。','ポーンは1段目・8段目には打てません。2段目に打ったポーンは2マス進めます。プロモーションした駒は、取られるとポーンとして相手の持ち駒になります（右上に黄色い点）。','打つ手でチェックやチェックメイトをしてもかまいません。チェックメイトで勝ち、ステイルメイトは引き分け。','同じ局面が3回現れるか、双方50手ずつポーンの移動も駒取りもなければ引き分け。','操作：持ち駒をタップしてから打つマスをタップ。'],
+  init(){const s=GM.chess.init();s.hd=[{},{}];s.pm=Array(64).fill(0);s.dsel=null;return s},
+  moves(s){const o=[];for(const m of zhLegal(s,s.turn)){if(!m.d&&s.b[m.f][1]==='P'&&((m.t>>3)===0||(m.t>>3)===7))for(const q of['Q','N'])o.push(Object.assign({pr:q},m));else o.push(m)}return o},
+  play(s,m){const o=s.turn,q=1-o,L=zhLegal(s,o);const ok=L.find(x=>m.d?x.d===m.d&&x.t===m.t:x.f===m.f&&x.t===m.t);if(!ok)return 0;s.sel=null;s.dsel=null;s.pend=null;
+    if(m.d){s.b=s.b.slice();s.b[m.t]=[o,m.d];s.hd[o][m.d]--;s.ep=-1;s.half=(s.half||0)+1;s.last=[m.t];s.mv=null;s.fresh=m.t}
+    else{const p=s.b[m.f],capSq=ok.ep?m.t+(o?-8:8):m.t,cp=s.b[capSq];if(cp){const t=s.pm[capSq]?'P':cp[1];s.hd[o][t]=(s.hd[o][t]||0)+1}
+      const pm=s.pm.slice();const wasPm=pm[m.f];if(cp)pm[capSq]=0;pm[m.f]=0;pm[m.t]=wasPm||(p[1]==='P'&&((m.t>>3)===0||(m.t>>3)===7))?1:0;
+      let cr=s.cr||'';const R=chApply(s,ok,m.pr||'Q');if(p[1]==='K')cr=cr.replace(o?/[kq]/g:/[KQ]/g,'');for(const[sq,ch]of[[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(m.f===sq||m.t===sq)cr=cr.replace(ch,'');
+      if(ok.cs!=null){pm[ok.ct]=pm[ok.cs];pm[ok.cs]=0}s.pm=pm;s.b=R.b;s.cr=cr;s.ep=ok.dbl?(m.f+m.t)/2:-1;s.half=(p[1]==='P'||cp)?0:(s.half||0)+1;s.last=[m.f,m.t];s.mv=[[m.f,m.t]].concat(ok.cs!=null?[[ok.cs,ok.ct]]:[]);s.fresh=null}
+    s.turn=q;s.msg='';const chk=chAtt(s.b,chKing(s.b,q),o),k=hkey(s.b.map(p=>p?p[0]+p[1]:'.'),q+s.cr+JSON.stringify(s.hd));
+    if(!zhLegal(s,q).length){s.over={w:chk?o:-1};s.msg=chk?'チェックメイト':'ステイルメイト'}else if(repInc(s,k)>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}else if(s.half>=100){s.over={w:-1};s.msg='50手ルール'}else if(chk)s.msg=`{${q}}にチェック`;return 2},
+  tap(s,ev){const h=ev.target.closest('[data-hand]');const o=s.turn;if(s.pend)return 0;
+    if(h){const[ho,ht]=h.dataset.hand.split(':');if(+ho!==o||!s.hd[o][ht])return 0;s.dsel=s.dsel===ht?null:ht;s.sel=null;return 1}
+    const i=idx(ev);if(i<0)return 0;const L=zhLegal(s,o);
+    if(s.dsel){const m=L.find(m=>m.d===s.dsel&&m.t===i);if(m)return this.play(s,{d:s.dsel,t:i});s.dsel=null}
+    if(s.sel!=null){const m=L.find(m=>m.f===s.sel&&m.t===i);if(m){if(s.b[m.f][1]==='P'&&((i>>3)===0||(i>>3)===7)){s.pend={f:m.f,t:i};return 1}return this.play(s,{f:m.f,t:i})}}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m.f===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null||s.dsel){s.sel=null;s.dsel=null;return 1}return 0},
+  acts(s){return s.pend?[['Q','クイーン'],['R','ルーク'],['B','ビショップ'],['N','ナイト']].map(([k,l])=>({k:'pr'+k,label:l,pri:k==='Q'})):[]},
+  act(s,k){if(!s.pend)return 0;return this.play(s,{f:s.pend.f,t:s.pend.t,pr:k.slice(2)})},
+  anim(s,bd,flip){c8anim(bd,s,flip,1.15)},
+  view(s,fr,flip){const o=s.turn,L=s.over||s.pend?[]:zhLegal(s,o),tg=new Set(L.filter(m=>s.dsel?m.d===s.dsel:(s.sel!=null&&m.f===s.sel)).map(m=>m.t)),kq=s.over?-1:chKing(s.b,o),chk=kq>=0&&chAtt(s.b,kq,1-o)?kq:-1;
+    let h=c8view(s,flip,{top:1.15,tg,chk,mark:(p,i)=>s.pm[i]});
+    const hand=(w,y)=>{let x=.1,g=`<rect x="0" y="${y}" width="8" height="1" rx=".2" fill="${w===o&&!s.over?'rgba(59,158,255,.18)':'rgba(59,158,255,.07)'}"/>`;for(const t of ZH_T){const n=s.hd[w][t]||0;if(!n)continue;
+      g+=`<g data-hand="${w}:${t}"><rect x="${x}" y="${y+.05}" width="1.5" height=".9" rx=".15" fill="${s.dsel===t&&w===o?'#3b6fd6':'transparent'}"/>${cgl([w,t],x+.5,y+.53,.78)}<text x="${x+1.15}" y="${y+.6}" font-size=".38" font-weight="900" fill="#ffd24a">${n}</text></g>`;x+=1.55}return g};
+    return xsvg('0 0 8 10.3',h+hand(flip?0:1,0)+hand(flip?1:0,9.3))}};
+/* ---------- マークルック／チャトランガ（共通の小さなエンジン） ---------- */
+const TH_STEP={K:CAL,M:CDG,F:CDG,S:[...CDG,[-1,0]],N:CN8,E:[[-2,-2],[-2,2],[2,-2],[2,2]]};
+function thTg(b,i,cap){const p=b[i],o=p[0],t=p[1],r=i>>3,c=i&7,f=o?-1:1,out=[];/* 白は上方向（行が減る） */
+  if(t==='P'){if(!cap&&in8(r-f,c)&&!b[(r-f)*8+c])out.push((r-f)*8+c);for(const dc of[-1,1])if(in8(r-f,c+dc)){const j=(r-f)*8+c+dc;if(cap||(b[j]&&b[j][0]!==o))out.push(j)}return out}
+  if(t==='R'){for(const[dr,dc]of COR){let rr=r+dr,cc=c+dc;while(in8(rr,cc)){const j=rr*8+cc;if(b[j]){if(b[j][0]!==o)out.push(j);break}out.push(j);rr+=dr;cc+=dc}}return out}
+  const ds=t==='S'?(o?[...CDG,[1,0]]:TH_STEP.S):TH_STEP[t];for(const[dr,dc]of ds){if(!in8(r+dr,c+dc))continue;const j=(r+dr)*8+c+dc;if(!b[j]||b[j][0]!==o)out.push(j)}return out}
+const thAtt=(b,sq,by)=>sq>=0&&b.some((p,i)=>p&&p[0]===by&&thTg(b,i,1).includes(sq));
+const thKing=(b,o)=>b.findIndex(p=>p&&p[0]===o&&p[1]==='K');
+function thLegal(s,o){const M=[];s.b.forEach((p,i)=>{if(!p||p[0]!==o)return;for(const t of thTg(s.b,i,0)){const b=s.b.slice();b[t]=b[i];b[i]=null;if(!thAtt(b,thKing(b,o),1-o))M.push([i,t])}});return M}
+function thApply(s,[f,t],promoRow,promoTo){const p=s.b[f],o=p[0],cap=s.b[t];s.b[t]=p;s.b[f]=null;if(p[1]==='P'&&(t>>3)===(o?7-promoRow:promoRow))s.b[t]=[o,promoTo];s.last=[f,t];s.mv=[[f,t]];s.sel=null;return cap}
+const thSel=(G,s,ev)=>{const i=idx(ev);if(i<0)return 0;const o=s.turn,L=thLegal(s,o);if(s.sel!=null){const m=L.find(m=>m[0]===s.sel&&m[1]===i);if(m)return G.play(s,m)}
+  if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0};
+const MK_G={K:'♚',M:'♛',F:'♛',S:'♝',N:'♞',R:'♜',P:'♟\uFE0E'},CT_G={K:'♚',M:'♛',E:'♝',N:'♞',R:'♜',P:'♟\uFE0E'};
+function thView(s,flip,G,pmMark){const o=s.turn,L=s.over?[]:thLegal(s,o),tg=new Set(L.filter(m=>m[0]===s.sel).map(m=>m[1])),kq=s.over?-1:thKing(s.b,o),chk=kq>=0&&thAtt(s.b,kq,1-o)?kq:-1;
+  return c8view(s,flip,{tg,chk,G,plain:G===MK_G,mark:pmMark})}
+/* マークルック */
+const mkCountLim=b=>{const n=t=>b.filter(p=>p&&p[1]===t).length;return n('R')>=2?8:n('R')===1?16:n('S')>=2?22:n('S')===1?44:n('N')>=2?32:n('N')===1?64:64};
+GM.makruk={name:'マークルック',sub:'タイの将棋（チェス）',ar:1,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
+  rules:['タイに伝わるチェスの仲間です。白が先手。','クン（王 ♚）：8方向に1マス。メット（♛）：斜めに1マス。コーン（♝）：斜め4方向と前に1マス。マー（♞）：チェスのナイトと同じ。ルア（♜）：チェスのルークと同じ。ビア（♟）：前に1マス進み、斜め前の敵を取ります（2マス進みはありません）。','ビアは3段目に並び、相手側の6段目（自分から見て6段目）に入るとメットに成ります（黄色い点つき）。キャスリングやアンパッサンはありません。','チェックメイトで勝ち。ステイルメイトは引き分け。','数え（サック）：成っていないビアが盤上になくなったら、手番の人は「盤の数えを始める」を押せます。数えている人の手が64手に達しても終わらなければ引き分け。','一方がクンだけになると「駒の数え」が自動で始まります。盤上の駒の数＋1から数え始め、勝っている側の駒に応じた上限（ルア2つ：8、ルア1つ：16、コーン2つ：22、コーン1つ：44、マー2つ：32、それ以外：64）に達したら引き分けです。'],
+  init(){const b=Array(64).fill(null),back=['R','N','S','K','M','S','N','R'],bb=['R','N','S','M','K','S','N','R'];back.forEach((t,c)=>{b[56+c]=[0,t];b[c]=[1,bb[c]];b[40+c]=[0,'P'];b[16+c]=[1,'P']});return{b,turn:0,sel:null,cnt:null}},
+  moves(s){return thLegal(s,s.turn)},
+  play(s,m){const o=s.turn,q=1-o;if(!thLegal(s,o).some(x=>x[0]===m[0]&&x[1]===m[1]))return 0;thApply(s,m,2,'F');s.turn=q;s.msg='';
+    const chk=thAtt(s.b,thKing(s.b,q),o);if(!thLegal(s,q).length){s.over={w:chk?o:-1};s.msg=chk?'チェックメイト':'ステイルメイト';return 2}
+    if(s.b.filter(Boolean).length===2){s.over={w:-1};s.msg='クン同士だけになりました';return 2}
+    const pawns=s.b.some(p=>p&&p[1]==='P'),bare=[0,1].map(x=>s.b.filter(p=>p&&p[0]===x).length===1);
+    if(!pawns&&(bare[0]!==bare[1])){const by=bare[0]?0:1;if(!s.cnt||s.cnt.kind!=='piece'||s.cnt.by!==by){s.cnt={kind:'piece',by,n:s.b.filter(Boolean).length,lim:mkCountLim(s.b)};s.msg=`駒の数えを開始（上限${s.cnt.lim}）`}}
+    if(s.cnt&&s.cnt.by===o){s.cnt.n++;s.msg=(s.msg?s.msg+'。':'')+`数え ${s.cnt.n}／${s.cnt.lim}`;if(s.cnt.n>=s.cnt.lim){s.over={w:-1};s.msg=`数えが${s.cnt.lim}に達したので引き分け`;return 2}}
+    if(chk)s.msg=(s.msg?s.msg+'。':'')+`{${q}}にチェック`;return 2},
+  acts(s){if(s.cnt)return s.cnt.kind==='board'&&s.cnt.by===s.turn?[{k:'stop',label:'数えをやめる'}]:[];return s.b.some(p=>p&&p[1]==='P')?[]:[{k:'count',label:'盤の数えを始める'}]},
+  act(s,k){if(k==='count'&&!s.cnt&&!s.b.some(p=>p&&p[1]==='P')){s.cnt={kind:'board',by:s.turn,n:0,lim:64};s.msg=`{${s.turn}}が盤の数えを始めました（64手まで）`;return 2}if(k==='stop'&&s.cnt&&s.cnt.kind==='board'){s.cnt=null;s.msg='数えをやめました';return 2}return 0},
+  tap(s,ev){return thSel(this,s,ev)},
+  anim(s,bd,flip){c8anim(bd,s,flip)},
+  view(s,fr,flip){return xsvg('0 0 8 8',thView(s,flip,MK_G,p=>p[1]==='F'))}};
+/* チャトランガ */
+GM.chaturanga={name:'チャトランガ',sub:'古代インドのチェスの祖先',ar:1,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
+  rules:['古代インドのゲームで、チェスや将棋の祖先とされます。正確なルールは伝わっていないため、このアプリでは一般的な再現ルール（シャトランジに近いもの）で遊びます。白が先手。','ラージャ（王 ♚）：8方向に1マス。マントリ（大臣 ♛）：斜めに1マス。ガジャ（象 ♝）：斜めに2マス目へ跳ぶ（間の駒は飛び越える）。アシュヴァ（馬 ♞）：チェスのナイトと同じ。ラタ（車 ♜）：チェスのルークと同じ。パダーティ（兵 ♟）：前に1マス進み、斜め前の敵を取ります。','兵は相手側の一番奥の段に着くとマントリに成ります。2マス進み・アンパッサン・キャスリングはありません。','チェックメイトで勝ち。相手を指せる手のない状態（ステイルメイト）にしても勝ち。','相手を王だけにしても勝ち（ただし相手が次の1手でこちらも王だけにできるなら、それで引き分け）。同じ局面が3回現れたら引き分け。'],
+  init(){const b=Array(64).fill(null),back=['R','N','E','M','K','E','N','R'];back.forEach((t,c)=>{b[56+c]=[0,t];b[c]=[1,t];b[48+c]=[0,'P'];b[8+c]=[1,'P']});const s={b,turn:0,sel:null};repInc(s,hkey(b.map(p=>p?p[0]+p[1]:'.'),0));return s},
+  moves(s){return thLegal(s,s.turn)},
+  play(s,m){const o=s.turn,q=1-o;if(!thLegal(s,o).some(x=>x[0]===m[0]&&x[1]===m[1]))return 0;thApply(s,m,0,'M');s.turn=q;s.msg='';
+    const chk=thAtt(s.b,thKing(s.b,q),o),L=thLegal(s,q);if(!L.length){s.over={w:o};s.msg=chk?'チェックメイト':'ステイルメイト（指せる手がない）';return 2}
+    const cnt=x=>s.b.filter(p=>p&&p[0]===x).length;if(cnt(0)===1&&cnt(1)===1){s.over={w:-1};s.msg='双方が王だけになりました';return 2}
+    if(s.bw===o){s.over={w:q};s.msg=`{${o}}は王だけのままでした`;return 2}
+    if(cnt(q)===1){const mine=s.b.map((p,i)=>p&&p[0]===o&&p[1]!=='K'?i:-1).filter(i=>i>=0);if(!(mine.length===1&&L.some(x=>x[1]===mine[0]))){s.over={w:o};s.msg=`{${q}}を王だけにしました`;return 2}s.bw=q;s.msg=`{${q}}は王だけ。次に取り返せなければ負け`}
+    if(repInc(s,hkey(s.b.map(p=>p?p[0]+p[1]:'.'),q))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました';return 2}
+    if(chk)s.msg=(s.msg?s.msg+'。':'')+`{${q}}にチェック`;return 2},
+  tap(s,ev){return thSel(this,s,ev)},
+  anim(s,bd,flip){c8anim(bd,s,flip)},
+  view(s,fr,flip){return xsvg('0 0 8 8',thView(s,flip,CT_G))}};
+/* ---------- 円形チェス ---------- */
+const CC_N=64,ccI=(ring,sec)=>ring*16+((sec%16)+16)%16,ccR=i=>i>>4,ccS=i=>i&15;
+function ccTg(b,i,cap,ep){const p=b[i],o=p[0],t=p[1],R=ccR(i),S=ccS(i),out=[];
+  const add=(r,sc)=>{if(r<0||r>3)return null;const j=ccI(r,sc);return j};
+  if(t==='P'){const d=p[2],j=add(R,S+d);if(!cap&&j!=null&&!b[j]){out.push(j);if(!p[3]){const j2=add(R,S+2*d);if(!b[j2])out.push(j2)}}
+    for(const dr of[-1,1]){const k=add(R+dr,S+d);if(k==null)continue;if(cap||(b[k]&&b[k][0]!==o)||(ep&&ep.sq===k))out.push(k)}return out}
+  const slide=(dr,ds,max)=>{let r=R,sc=S;for(let n=0;n<max;n++){r+=dr;sc+=ds;if(r<0||r>3)break;const j=ccI(r,sc);if(j===i)break;if(b[j]){if(b[j][0]!==o)out.push(j);break}out.push(j)}};
+  if(t==='R'||t==='Q'){slide(0,1,15);slide(0,-1,15);slide(1,0,3);slide(-1,0,3)}
+  if(t==='B'||t==='Q')for(const dr of[1,-1])for(const ds of[1,-1])slide(dr,ds,3);
+  if(t==='K')for(const[dr,ds]of CAL)slide(dr,ds,1);
+  if(t==='N')for(const[dr,ds]of[[1,2],[1,-2],[-1,2],[-1,-2],[2,1],[2,-1],[-2,1],[-2,-1]]){const j=add(R+dr,S+ds);if(j!=null&&(!b[j]||b[j][0]!==o))out.push(j)}
+  return out}
+const ccAtt=(b,sq,by)=>sq>=0&&b.some((p,i)=>p&&p[0]===by&&ccTg(b,i,1).includes(sq));
+const ccKing=(b,o)=>b.findIndex(p=>p&&p[0]===o&&p[1]==='K');
+function ccPseudo(s,o){const M=[];s.b.forEach((p,i)=>{if(!p||p[0]!==o)return;for(const t of ccTg(s.b,i,0,s.ep))M.push({f:i,t,ep:p[1]==='P'&&s.ep&&s.ep.sq===t&&!s.b[t]})});
+  const k=ccKing(s.b,o),sec=o?15:8;if(s.cr&&s.cr.includes(o?'b':'w')&&k===ccI(3,sec)){const rk=s.b[ccI(0,sec)];if(rk&&rk[0]===o&&rk[1]==='R'&&!s.b[ccI(1,sec)]&&!s.b[ccI(2,sec)]&&!ccAtt(s.b,k,1-o)&&!ccAtt(s.b,ccI(2,sec),1-o)&&!ccAtt(s.b,ccI(1,sec),1-o))M.push({f:k,t:ccI(1,sec),cs:ccI(0,sec),ct:ccI(2,sec)})}
+  return M}
+function ccApply(s,m){const b=s.b.slice(),p=b[m.f];let cap=!!b[m.t];b[m.t]=p[1]==='P'?[p[0],'P',p[2],1]:p;b[m.f]=null;if(m.ep){b[s.ep.pawn]=null;cap=true}if(m.cs!=null){b[m.ct]=b[m.cs];b[m.cs]=null}return{b,cap}}
+const ccLegal=(s,o)=>ccPseudo(s,o).filter(m=>{const{b}=ccApply(s,m);return!ccAtt(b,ccKing(b,o),1-o)});
+const ccStuck=(b,o)=>{const pr=[];b.forEach((p,i)=>{if(!p||p[0]!==o||p[1]!=='P')return;const j=ccI(ccR(i),ccS(i)+p[2]),q=b[j];if(q&&q[0]!==o&&q[1]==='P'&&q[2]===-p[2])pr.push([i,j])});return pr};
+GM.cchess={name:'円形チェス',sub:'リング状の盤で遊ぶチェス',ar:1,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
+  rules:['中世ビザンツの「円形チェス」を、1983年にデビッド・レイノルズが現代のチェスの駒で遊べるようにしたものです（カナレ・アブストラクト版のルールに準拠）。中心の穴を除く64マス（4つの輪×16区画）で遊びます。白が先手。','駒の動きは基本的にチェスと同じです。「前後」は輪にそった方向、「左右」は輪をまたぐ方向です。ルークは輪にそって一周できますが、元のマスには止まれません。ビショップは斜めに進み（最大3マス）、ナイトは飛び越えられます。','ポーン：自分の駒から離れる方向へ輪にそって1マス進み、斜め前の敵を取ります。最初の位置からは2マス進め、アンパッサンもあります。プロモーションはありません（ポーンは輪を回り続けます）。','逆向きに進む敵味方のポーンが正面でぶつかって動けなくなったら、手番の人は「向かい合うポーンを取り除く」で両方を盤から取り除けます（手番は消費しません）。','キャスリング：動いていないキングとルークが同じ区画にあり、間が空いているとき、キングが2マス進み、ルークがキングを越えた隣に移ります。チェック中や、通過・到着するマスが攻撃されているときはできません。','チェックメイトで勝ち。ステイルメイト、同じ局面3回、双方50手ずつポーン移動も駒取りもない、キング同士（またはキング＋小駒1つ）だけ、のときは引き分け。'],
+  init(){const b=Array(64).fill(null),PC=['R','N','B'];for(let r=0;r<4;r++){b[ccI(r,7)]=[0,r<3?PC[r]:'Q'];b[ccI(r,8)]=[0,r<3?PC[r]:'K'];b[ccI(r,0)]=[1,r<3?PC[r]:'Q'];b[ccI(r,15)]=[1,r<3?PC[r]:'K'];
+    b[ccI(r,6)]=[0,'P',-1,0];b[ccI(r,9)]=[0,'P',1,0];b[ccI(r,1)]=[1,'P',1,0];b[ccI(r,14)]=[1,'P',-1,0]}const s={b,turn:0,cr:'wb',ep:null,half:0,sel:null};repInc(s,this.key(s));return s},
+  key:s=>hkey(s.b.map(p=>p?p[0]+p[1]+(p[2]||''):'.'),s.turn+s.cr+(s.ep?s.ep.sq:'')),
+  moves(s){const o=ccLegal(s,s.turn);if(ccStuck(s.b,s.turn).length)o.push({x:1});return o},
+  play(s,m){if(m.x)return this.act(s,'stuck');const o=s.turn,q=1-o,ok=ccLegal(s,o).find(x=>x.f===m.f&&x.t===m.t);if(!ok)return 0;const p=s.b[m.f],R=ccApply(s,ok);s.b=R.b;
+    if(p[1]==='K')s.cr=s.cr.replace(o?'b':'w','');if(m.f===ccI(0,o?15:8))s.cr=s.cr.replace(o?'b':'w','');if(m.t===ccI(0,q?15:8))s.cr=s.cr.replace(q?'b':'w','');
+    s.ep=p[1]==='P'&&Math.abs(((ccS(m.t)-ccS(m.f))+16)%16)===2||p[1]==='P'&&Math.abs(((ccS(m.f)-ccS(m.t))+16)%16)===2?{sq:ccI(ccR(m.f),ccS(m.f)+p[2]),pawn:m.t}:null;
+    s.half=p[1]==='P'||R.cap?0:(s.half||0)+1;s.last=[m.f,m.t];s.mv=[[m.f,m.t]].concat(ok.cs!=null?[[ok.cs,ok.ct]]:[]);s.sel=null;s.turn=q;s.msg='';return this.after(s,o)},
+  after(s,o){const q=s.turn,chk=ccAtt(s.b,ccKing(s.b,q),o),r=repInc(s,this.key(s)),rest=s.b.filter(p=>p&&p[1]!=='K');
+    if(!ccLegal(s,q).length&&!ccStuck(s.b,q).length){s.over={w:chk?o:-1};s.msg=chk?'チェックメイト':'ステイルメイト'}
+    else if(!rest.length||(rest.length===1&&/[BN]/.test(rest[0][1]))){s.over={w:-1};s.msg='どちらもチェックメイトできない駒しか残っていません'}
+    else if(r>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}else if(s.half>=100){s.over={w:-1};s.msg='50手ルール'}else if(chk)s.msg=`{${q}}にチェック`;return 2},
+  acts(s){return ccStuck(s.b,s.turn).length?[{k:'stuck',label:'向かい合うポーンを取り除く'}]:[]},
+  act(s,k){if(k!=='stuck')return 0;const pr=ccStuck(s.b,s.turn);if(!pr.length)return 0;for(const[a,b]of pr){s.b[a]=null;s.b[b]=null}s.last=null;s.mv=null;s.half=0;s.msg=`向かい合うポーン${pr.length}組を取り除きました`;
+    const o=s.turn,chk=ccAtt(s.b,ccKing(s.b,o),1-o);if(!ccLegal(s,o).length){s.over={w:chk?1-o:-1};s.msg=chk?'チェックメイト':'ステイルメイト'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const o=s.turn,L=ccLegal(s,o);if(s.sel!=null){const m=L.find(m=>m.f===s.sel&&m.t===i);if(m)return this.play(s,m)}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m.f===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  pos(i,flip){const R=ccR(i),S=ccS(i),rad=4.6-R*.95-.475,a=(S+.5)/16*2*Math.PI+(flip?0:Math.PI);return[+(rad*Math.sin(a)).toFixed(3),+(rad*Math.cos(a)).toFixed(3)]},
+  anim(s,bd,flip){svgAnim(bd,s,i=>this.pos(i,flip))},
+  view(s,fr,flip){const o=s.turn,L=s.over?[]:ccLegal(s,o),tg=new Set(L.filter(m=>m.f===s.sel).map(m=>m.t)),kq=s.over?-1:ccKing(s.b,o),chk=kq>=0&&ccAtt(s.b,kq,1-o)?kq:-1,st=s.over?[]:[].concat(...ccStuck(s.b,o));
+    let h=`<circle r="4.75" fill="#0a1230"/>`;const arcP=(r1,r2,a1,a2)=>{const p=(r,a)=>`${(r*Math.sin(a)).toFixed(3)} ${(r*Math.cos(a)).toFixed(3)}`;return`M${p(r2,a1)}A${r2} ${r2} 0 0 0 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 0 1 ${p(r1,a1)}Z`};
+    for(let i=0;i<64;i++){const R=ccR(i),S=ccS(i),r2=4.6-R*.95,r1=r2-.95,f=flip?0:Math.PI,a1=S/16*2*Math.PI+f,a2=(S+1)/16*2*Math.PI+f;
+      h+=`<path data-i="${i}" d="${arcP(r1,r2,a1,a2)}" fill="${s.last&&s.last.includes(i)?'#3b6fd6':i===chk?'#a8324f':(R+S)%2?'#192a66':'#2f4796'}" stroke="#0a1230" stroke-width=".02"/>`}
+    h+=`<circle r=".8" fill="#0a1230" stroke="rgba(59,158,255,.5)" stroke-width=".04"/>`;
+    for(let i=0;i<64;i++){const p=s.b[i],[x,y]=this.pos(i,flip);if(p)h+=`<g data-at="${i}" pointer-events="none">${cgl(p,x,y+.03,.62)}</g>`;if(i===s.sel)h+=xsel(x,y,.36);if(tg.has(i))h+=p?xring(x,y,.34):xhint(x,y,.11);if(st.includes(i))h+=`<circle cx="${x}" cy="${y}" r=".33" fill="none" stroke="#ffd24a" stroke-width=".05" stroke-dasharray=".08 .06" pointer-events="none"/>`}
+    return xsvg('-4.8 -4.8 9.6 9.6',h)}};
+EXT_ORDER.push('zh','makruk','chaturanga','cchess');
+const pvChess=(m,G,plain)=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${plain?'#22377f':(r+c)%2?'#192a66':'#2f4796'}"${plain?' stroke="rgba(120,170,255,.45)" stroke-width=".6"':''}/>`;for(const[r,c,t,w]of m)o+=`<text x="${c*20+10}" y="${r*20+16}" font-size="17" text-anchor="middle" fill="${w?'#f4f8ff':'#070b1c'}" stroke="${w?'#000':'#3b9eff'}" stroke-width=".6">${G[t]}</text>`;return o};
+PVX.zh=()=>pvChess([[0,1,'K',0],[1,3,'N',0],[2,2,'Q',1],[3,4,'K',1],[3,0,'R',1]],CG)+'<rect x="0" y="64" width="120" height="16" fill="rgba(10,18,48,.8)"/><text x="10" y="77" font-size="13" fill="#f4f8ff">♞♝♟</text><text x="50" y="76" font-size="9" fill="#ffd24a" font-weight="900">×2</text>';
+PVX.makruk=()=>pvChess([[0,0,'R',0],[0,2,'S',0],[1,3,'P',0],[2,1,'N',1],[3,3,'K',1],[3,4,'M',1],[2,4,'P',1]],MK_G,1);
+PVX.chaturanga=()=>pvChess([[0,1,'E',0],[0,3,'K',0],[1,2,'P',0],[2,3,'N',1],[3,2,'M',1],[3,4,'R',1]],CT_G);
+PVX.cchess=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let R=0;R<4;R++)for(let S=0;S<16;S++){const r2=38-R*7.5,r1=r2-7.5,a1=S/16*2*Math.PI,a2=(S+1)/16*2*Math.PI,p=(r,a)=>`${(60+r*Math.sin(a)).toFixed(1)} ${(40+r*Math.cos(a)).toFixed(1)}`;o+=`<path d="M${p(r2,a1)}A${r2} ${r2} 0 0 1 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 0 0 ${p(r1,a1)}Z" fill="${(R+S)%2?'#192a66':'#2f4796'}"/>`}
+  for(const[a,r,t,w]of[[7.5,34,'♜',1],[8.5,26.5,'♞',1],[7.5,12,'♛',1],[15.5,12,'♚',0],[1,26.5,'♟',0]]){const an=a/16*2*Math.PI;o+=`<text x="${60+r*Math.sin(an)}" y="${44+r*Math.cos(an)}" font-size="10" text-anchor="middle" fill="${w?'#f4f8ff':'#070b1c'}" stroke="${w?'#000':'#3b9eff'}" stroke-width=".5">${t}</text>`}return o};
+/* ---------- シャンチー（中国象棋） ---------- */
+const XQ_CH=[{K:'帥',A:'仕',E:'相',H:'傌',R:'俥',C:'炮',P:'兵'},{K:'將',A:'士',E:'象',H:'馬',R:'車',C:'砲',P:'卒'}];
+const xqIn=(r,c)=>r>=0&&r<10&&c>=0&&c<9,xqPal=(o,r,c)=>r>=0&&r<10&&c>=3&&c<=5&&(o?r<=2:r>=7);
+function xqTg(b,i){const p=b[i],o=p[0],t=p[1],r=i/9|0,c=i%9,out=[],ok=j=>!b[j]||b[j][0]!==o;
+  if(t==='K'){for(const[dr,dc]of COR){const rr=r+dr,cc=c+dc;if(xqPal(o,rr,cc)&&ok(rr*9+cc))out.push(rr*9+cc)}}
+  else if(t==='A'){for(const[dr,dc]of CDG){const rr=r+dr,cc=c+dc;if(xqPal(o,rr,cc)&&ok(rr*9+cc))out.push(rr*9+cc)}}
+  else if(t==='E'){for(const[dr,dc]of CDG){const rr=r+2*dr,cc=c+2*dc;if(!xqIn(rr,cc)||(o?rr>4:rr<5))continue;if(b[(r+dr)*9+c+dc])continue;if(ok(rr*9+cc))out.push(rr*9+cc)}}
+  else if(t==='H'){for(const[dr,dc]of COR){if(!xqIn(r+dr,c+dc)||b[(r+dr)*9+c+dc])continue;for(const s of[-1,1]){const rr=r+2*dr+(dr?0:s),cc=c+2*dc+(dc?0:s);if(xqIn(rr,cc)&&ok(rr*9+cc))out.push(rr*9+cc)}}}
+  else if(t==='R'||t==='C'){for(const[dr,dc]of COR){let rr=r+dr,cc=c+dc,scr=false;while(xqIn(rr,cc)){const j=rr*9+cc;if(t==='R'){if(b[j]){if(b[j][0]!==o)out.push(j);break}out.push(j)}else{if(!scr){if(b[j])scr=true;else out.push(j)}else if(b[j]){if(b[j][0]!==o)out.push(j);break}}rr+=dr;cc+=dc}}}
+  else if(t==='P'){const f=o?1:-1,cross=o?r>=5:r<=4;const cand=[[r+f,c]];if(cross)cand.push([r,c-1],[r,c+1]);for(const[rr,cc]of cand)if(xqIn(rr,cc)&&ok(rr*9+cc))out.push(rr*9+cc)}
+  return out}
+function xqAtt(b,sq,by){if(sq<0)return false;for(let i=0;i<90;i++){const p=b[i];if(p&&p[0]===by&&xqTg(b,i).includes(sq))return true}
+  const k=b.findIndex(p=>p&&p[0]===by&&p[1]==='K');if(k>=0&&k%9===sq%9&&b[sq]&&b[sq][1]==='K'){const a=Math.min(k,sq),z=Math.max(k,sq);let clear=true;for(let j=a+9;j<z;j+=9)if(b[j]){clear=false;break}if(clear)return true}return false}
+const xqKing=(b,o)=>b.findIndex(p=>p&&p[0]===o&&p[1]==='K');
+function xqLegal(s,o){const M=[];s.b.forEach((p,i)=>{if(!p||p[0]!==o)return;for(const t of xqTg(s.b,i)){const b=s.b.slice();b[t]=b[i];b[i]=null;if(!xqAtt(b,xqKing(b,o),1-o))M.push([i,t])}});return M}
+GM.xiangqi={name:'シャンチー',sub:'中国の象棋',ar:9/10,sided:2,side:['赤','黒'],resign:1,
+  tok:g=>`<span class="tk" style="background:#f3e2bf;color:${g?'#111':'#c8102e'};font-weight:900;font-size:15px;box-shadow:inset 0 0 0 2px ${g?'#111':'#c8102e'}">${g?'將':'帥'}</span>`,
+  rules:['中国の将棋です。駒は線の交点に置きます。赤が先手。','帥（将）：九宮（×印の枠）の中で縦横に1つ。仕（士）：九宮の中で斜めに1つ。相（象）：斜めに2つ（間に駒があると進めない）、川を越えられません。','傌（馬）：縦横に1つ進んでから斜めに1つ（最初の縦横の位置に駒があると進めない）。俥（車）：縦横に何マスでも。炮（砲）：動くときは車と同じ、取るときは間にちょうど1つ駒をはさんで飛び越えます。','兵（卒）：前に1つ。川を越えた後は横にも1つ動けます。後ろには戻れず、成ることもありません。','帥と将が同じ縦の列で間に何もない状態で向かい合ってはいけません。','相手の帥（将）を詰ませたら勝ち。指せる手がなくなった方（ステイルメイトも含む）の負け。','同じ局面が3回現れたとき、一方だけがずっと王手をかけ続けていたらその側の負け（長将）。それ以外は引き分け。'],
+  init(){const b=Array(90).fill(null),back=['R','H','E','A','K','A','E','H','R'];back.forEach((t,c)=>{b[c]=[1,t];b[81+c]=[0,t]});for(const c of[1,7]){b[2*9+c]=[1,'C'];b[7*9+c]=[0,'C']}for(const c of[0,2,4,6,8]){b[3*9+c]=[1,'P'];b[6*9+c]=[0,'P']}
+    const s={b,turn:0,sel:null,hist:[]};s.hist.push({k:this.key(s),c:0,by:-1});return s},
+  key:s=>hkey(s.b.map(p=>p?p[0]+p[1]:'.'),s.turn),
+  moves(s){return xqLegal(s,s.turn)},
+  play(s,m){const o=s.turn,q=1-o;if(!xqLegal(s,o).some(x=>x[0]===m[0]&&x[1]===m[1]))return 0;const cap=!!s.b[m[1]];s.b[m[1]]=s.b[m[0]];s.b[m[0]]=null;s.last=m.slice();s.mv=[m.slice()];s.sel=null;s.turn=q;s.msg=cap?`{${o}}が取りました`:'';
+    const chk=xqAtt(s.b,xqKing(s.b,q),o);if(!xqLegal(s,q).length){s.over={w:o};s.msg=chk?'詰み':'指せる手がありません';return 2}
+    const k=this.key(s);s.hist=(cap?[]:(s.hist||[])).concat([{k,c:chk?1:0,by:o}]);const occ=[];s.hist.forEach((x,j)=>{if(x.k===k)occ.push(j)});
+    if(occ.length>=3){const seg=s.hist.slice(occ[0]+1),perp=[0,1].map(x=>{const mv=seg.filter(y=>y.by===x);return mv.length&&mv.every(y=>y.c)});
+      if(perp[0]!==perp[1]){const L=perp[0]?0:1;s.over={w:1-L};s.msg=`{${L}}が王手をかけ続けたため反則負け（長将）`}else{s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2}
+    if(chk)s.msg=(s.msg?s.msg+'。':'')+`{${q}}に王手`;return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const o=s.turn,L=xqLegal(s,o);if(s.sel!=null){const m=L.find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const v=flip?89-i:i;return[v%9,v/9|0]})},
+  view(s,fr,flip){const V=i=>flip?89-i:i,P=i=>[V(i)%9,V(i)/9|0],o=s.turn,L=s.over?[]:xqLegal(s,o),tg=new Set(L.filter(m=>m[0]===s.sel).map(m=>m[1])),kq=s.over?-1:xqKing(s.b,o),chk=kq>=0&&xqAtt(s.b,kq,1-o);
+    let h=`<rect x="-.6" y="-.6" width="9.2" height="10.2" rx=".3" fill="#0f1b4a"/><g stroke="${XLN}" stroke-width=".04" fill="none">`;
+    for(let r=0;r<10;r++)h+=`<path d="M0 ${r}H8"/>`;for(let c=0;c<9;c++)h+=c===0||c===8?`<path d="M${c} 0V9"/>`:`<path d="M${c} 0V4M${c} 5V9"/>`;
+    h+=`<path d="M3 0L5 2M5 0L3 2M3 7L5 9M5 7L3 9"/></g><text x="4" y="4.55" font-size=".5" font-weight="800" text-anchor="middle" fill="rgba(143,184,255,.55)" letter-spacing=".6">楚河　　漢界</text>`;
+    for(let i=0;i<90;i++){const[x,y]=P(i),p=s.b[i];h+=xhit(x,y,.48,i);
+      if(p)h+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".43" fill="#f3e2bf" stroke="${i===kq&&chk?'#ff4d6d':p[0]?'#111':'#c8102e'}" stroke-width="${i===kq&&chk?.09:.05}"/><circle cx="${x}" cy="${y}" r=".35" fill="none" stroke="${p[0]?'#111':'#c8102e'}" stroke-width=".025"/><text x="${x}" y="${y+.02}" font-size=".46" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="${p[0]?"#111":"#c8102e"}">${XQ_CH[p[0]][p[1]]}</text></g>`;
+      if(s.last&&s.last.includes(i))h+=`<circle cx="${x}" cy="${y}" r=".48" fill="none" stroke="rgba(59,158,255,.85)" stroke-width=".05" pointer-events="none"/>`;
+      if(i===s.sel)h+=xsel(x,y,.47);if(tg.has(i))h+=p?xring(x,y,.46):xhint(x,y,.13)}
+    return xsvg('-.6 -.6 9.2 10.2',h)}};
+/* ---------- ネファタフル（フェトラー・ルール） ---------- */
+const TF=11,TFC=60,tfCorner=i=>i===0||i===10||i===110||i===120;
+function tfMoves(s,p){const b=s.b,o=[];b.forEach((v,i)=>{if(v<0||(p===0?v!==0:v===0))return;const r=i/TF|0,c=i%TF,K=v===2;
+  for(const[dr,dc]of D4){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<TF&&cc>=0&&cc<TF){const j=rr*TF+cc;if(b[j]>=0)break;if(K||(!tfCorner(j)&&j!==TFC))o.push([i,j]);else if(tfCorner(j))break;rr+=dr;cc+=dc}}});return o}
+const tfSide=v=>v<0?-1:v===0?0:1;
+function tfHostile(b,j,side){if(tfCorner(j))return true;if(j===TFC)return side===0||b[j]<0;const v=b[j];return v>=0&&tfSide(v)!==side}
+GM.tafl={name:'ネファタフル',sub:'王を逃がすか、捕らえるか',ar:1,sided:2,side:['攻め','守り'],unit:'個',resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#f4f8ff':'#2a2f45'};box-shadow:inset 0 0 0 2px ${g?'#ffd24a':'#8fb8ff'}"></span>`,
+  rules:['ヴァイキングの「タフル」のうち、11×11の盤で遊ぶ「ネファタフル」です（世界タフル連盟のフェトラー・ルール）。攻め手（黒・24個）と守り手（白・12個と王）に分かれ、攻め手が先手です。','すべての駒はチェスのルークのように縦横に何マスでも動けます（飛び越えなし）。中央の玉座と四隅には王しか止まれません（空いている玉座は通過できます）。','相手の駒を縦か横で自分の駒2つではさむと取れます。四隅は全員にとって、玉座は攻め手にとって（守り手には空いているときだけ）、はさむ相手の駒の代わりになります。王もはさむのに参加できます。自分から相手の間に入っても取られません。','王は攻め手の駒に四方を囲まれると捕まります（玉座のとなりでは三方＋玉座）。盤のふちにいる王は捕まりません。','王が四隅のどこかに着いたら守り手の勝ち。王を捕まえたら攻め手の勝ち。動かせる駒がない側の負け。','このアプリでは、同じ局面が3回現れたら引き分けにします。'],
+  score:s=>[s.b.filter(v=>v===0).length,s.b.filter(v=>v===1).length],
+  init(){const b=Array(121).fill(-1),A=[[0,3],[0,4],[0,5],[0,6],[0,7],[1,5]];for(const[r,c]of A){b[r*11+c]=0;b[(10-r)*11+c]=0;b[c*11+r]=0;b[c*11+10-r]=0}
+    for(const[r,c]of[[3,5],[4,4],[4,5],[4,6],[5,3],[5,4],[5,6],[5,7],[6,4],[6,5],[6,6],[7,5]])b[r*11+c]=1;b[TFC]=2;const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
+  moves(s){return tfMoves(s,s.turn)},
+  play(s,[f,t]){const p=s.turn,q=1-p;if(!tfMoves(s,p).some(m=>m[0]===f&&m[1]===t))return 0;const b=s.b;b[t]=b[f];b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg='';
+    if(b[t]===2&&tfCorner(t)){s.over={w:1};s.msg='王が隅に逃げました';return 2}
+    const r=t/TF|0,c=t%TF;let n=0;for(const[dr,dc]of D4){const rr=r+dr,cc=c+dc,r2=r+2*dr,c2=c+2*dc;if(rr<0||rr>=TF||cc<0||cc>=TF)continue;const j=rr*TF+cc,v=b[j];
+      if(v<0||tfSide(v)===p)continue;if(v===2){const kr=rr,kc=cc;if(kr===0||kr===10||kc===0||kc===10)continue;const ok=D4.every(([a,d])=>{const x=(kr+a)*TF+kc+d;return b[x]===0||x===TFC});if(ok){b[j]=-1;s.over={w:0};s.msg='王を捕まえました';return 2}continue}
+      if(r2<0||r2>=TF||c2<0||c2>=TF)continue;const k=r2*TF+c2;if(tfHostile(b,k,tfSide(v))&&!(b[k]>=0&&tfSide(b[k])!==p&&!tfCorner(k)&&k!==TFC)){b[j]=-1;n++}}
+    if(n)s.msg=`{${p}}が${n}個取りました`;s.turn=q;
+    if(!tfMoves(s,q).length){s.over={w:p};s.msg=`{${q}}は動かせる駒がありません`}else if(repInc(s,hkey(b,q))>=3){s.over={w:-1};s.msg='同じ局面が3回現れました'}return 2},
+  tap(s,ev){const i=idx(ev);if(i<0)return 0;const p=s.turn,M=tfMoves(s,p);if(s.sel!=null){const m=M.find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
+    if(M.some(m=>m[0]===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const v=flip?120-i:i;return[v%TF+.5,(v/TF|0)+.5]})},
+  view(s,fr,flip){const V=i=>flip?120-i:i,P=i=>[V(i)%TF+.5,(V(i)/TF|0)+.5],tg=s.sel!=null?tfMoves(s,s.turn).filter(m=>m[0]===s.sel).map(m=>m[1]):[];let h='';
+    for(let i=0;i<121;i++){const[x,y]=P(i),sp=tfCorner(i)||i===TFC;h+=`<rect data-i="${i}" x="${x-.48}" y="${y-.48}" width=".96" height=".96" rx=".08" fill="${sp?'#5a2a6e':'#1d3270'}"/>`;
+      if(s.last&&s.last.includes(i))h+=`<rect x="${x-.48}" y="${y-.48}" width=".96" height=".96" rx=".08" fill="rgba(59,158,255,.3)" pointer-events="none"/>`}
+    for(let i=0;i<121;i++){const[x,y]=P(i),v=s.b[i];if(v===0)h+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.36,'#2a2f45')}<circle cx="${x}" cy="${y}" r=".2" fill="none" stroke="#8fb8ff" stroke-width=".05"/></g>`;
+      else if(v===1)h+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.36,'#f4f8ff')}</g>`;else if(v===2)h+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".42" fill="#ffd24a" stroke="#fff" stroke-width=".06"/><path d="M${x-.22} ${y+.12}l.05-.3.1.15.07-.22.07.22.1-.15.05.3z" fill="#7a4a00"/></g>`;
+      if(i===s.sel)h+=xsel(x,y,.46);if(tg.includes(i))h+=xhint(x,y,.13)}
+    return xsvg('0 0 11 11',h)}};
+EXT_ORDER.push('xiangqi','tafl');
+PVX.xiangqi=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g stroke="rgba(59,158,255,.55)" stroke-width="1">';for(let r=0;r<5;r++)o+=`<path d="M10 ${8+r*16}H110"/>`;for(let c=0;c<9;c++)o+=`<path d="M${10+c*12.5} 8V72"/>`;o+='</g>';for(const[r,c,t,red]of[[0,4,'將',0],[0,0,'車',0],[1,1,'砲',0],[3,4,'帥',1],[3,7,'傌',1],[2,2,'兵',1]])o+=`<circle cx="${10+c*12.5}" cy="${8+r*16+(r>1?8:0)}" r="6.4" fill="#f3e2bf" stroke="${red?'#c8102e':'#111'}"/><text x="${10+c*12.5}" y="${12+r*16+(r>1?8:0)}" font-size="9" font-weight="900" text-anchor="middle" fill="${red?'#c8102e':'#111'}">${t}</text>`;return o};
+PVX.tafl=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<7;r++)for(let c=0;c<11;c++)o+=`<rect x="${5+c*10}" y="${5+r*10.3}" width="9.2" height="9.5" rx="1" fill="${(r===3&&c===5)||(r===0&&(c===0||c===10))?'#5a2a6e':'#1d3270'}"/>`;
+  for(const[r,c]of[[0,3],[0,4],[0,5],[0,6],[0,7],[1,5],[3,0],[3,10],[2,0],[4,10]])o+=`<circle cx="${9.6+c*10}" cy="${9.7+r*10.3}" r="3.6" fill="#2a2f45" stroke="#8fb8ff"/>`;for(const[r,c]of[[2,5],[3,4],[3,6],[4,5],[5,5],[3,3],[3,7]])o+=`<circle cx="${9.6+c*10}" cy="${9.7+r*10.3}" r="3.6" fill="#f4f8ff"/>`;return o+'<circle cx="59.6" cy="40.6" r="4.2" fill="#ffd24a"/>'};
+if(typeof window!=='undefined')window.__ev=x=>eval(x);
+/*EXT-END*/
+if(typeof window!=="undefined")window.GM=GM;
+const ORDER=(()=>{const base=['shogi','minishogi','qshogi','chess','zh','cchess','raum','makruk','chaturanga','xiangqi',
+  'go','jungo','reversi','hex','twixt','gomoku','renju','connect4','c3d','ttt','qttt','pentago','quarto','orbito','squares','dots','mosaic','pylos',
+  'checkers','hasami','abalone','amazons','loa','surakarta','slipe','nocca','nonaga','quoridor','tafl','morris','musashi','hare','foxhens','mutorere','mancala','mancalab'];
+  return base.concat(EXT_ORDER.filter(k=>!base.includes(k))).filter(k=>GM[k])})();
 
 const pvLines=(n,m,cw,ch,ox,oy,col,w)=>{let o=`<g stroke="${col}" stroke-width="${w}">`;for(let c=0;c<=n;c++)o+=`<path d="M${ox+c*cw} ${oy}V${oy+m*ch}"/>`;for(let r=0;r<=m;r++)o+=`<path d="M${ox} ${oy+r*ch}H${ox+n*cw}"/>`;return o+'</g>'};
 const pvDisc=(x,y,r,f)=>`<ellipse cx="${x+.8}" cy="${y+2}" rx="${r}" ry="${r*.9}" fill="rgba(0,0,0,.45)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${f})"/>`;
@@ -1036,8 +2116,11 @@ function renderHome(){fillTm();
   renderTabs();
 }
 function show(v){$('home').hidden=v!=='home';$('game').hidden=v!=='game';document.body.classList.toggle('face',settings.face&&!net)}
+const optOf=id=>{const G=GM[id],o={},sv=(settings.opt||{})[id]||{};for(const p of G.opts||[])o[p.k]=p.ch.some(c=>String(c[0])===String(sv[p.k]))?p.ch.find(c=>String(c[0])===String(sv[p.k]))[0]:p.def;return o};
+const optForm=id=>{const G=GM[id];if(!G.opts)return'';const o=optOf(id);return`<div class="opts">${G.opts.map(p=>`<label><span>${p.label}</span><select data-opt="${p.k}">${p.ch.map(([v,l])=>`<option value="${v}"${String(v)===String(o[p.k])?' selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`};
+function readOpts(id){const G=GM[id];if(!G.opts)return;settings.opt=settings.opt||{};const o=settings.opt[id]=settings.opt[id]||{};$('sheet').querySelectorAll('[data-opt]').forEach(el=>{o[el.dataset.opt]=el.value});save()}
 function fresh(id,swap,rs){const tm=settings.tm||[0,0],clk=tm[0]||tm[1]?{rem:tm.map(m=>m?m*60000:null)}:null;clkStart=Date.now();clkPaused=false;
-  return{gid:id,s:GM[id].init(),hist:[],swap:!!swap,recorded:false,rs:rs||[0,0,0],clk}}
+  return{gid:id,s:GM[id].init(optOf(id)),hist:[],swap:!!swap,recorded:false,rs:rs||[0,0,0],clk}}
 /* ---------- 持ち時間 ---------- */
 let clkStart=Date.now(),clkPaused=false;
 const TM_OPTS=[0,1,3,5,10,15,20,30,60];
@@ -1060,7 +2143,7 @@ function renderGame(fr){
   $('gt').innerHTML=`${G.name}${rp?`<small>${fmtAt(rp.rec.at)} の対局</small>`:net?`<small>部屋 ${esc(net.code)}</small>`:''}`;
   $('game').classList.toggle('me1',me===1);
   $('inv').hidden=!net;$('faceT').hidden=!!net;
-  const bd=$('board');bd.style.setProperty('--ar',G.ar);bd.classList.toggle('flipb',me===1&&G.sided===1);bd.classList.toggle('wait',!!net&&(me!==s.turn||waiting));bd.innerHTML=G.view(s,fr,me===1&&G.sided===2);
+  const bd=$('board');bd.style.setProperty('--ar',typeof G.ar==='function'?G.ar(s):G.ar);bd.classList.toggle('flipb',me===1&&G.sided===1);bd.classList.toggle('wait',!!net&&(me!==s.turn||waiting));bd.innerHTML=G.view(s,fr,me===1&&G.sided===2);
   if(fr&&s.mv&&!s.pend)animMoves(G,s,bd,me===1&&G.sided===2);
   const sc=G.score?G.score(s):null,clkR=clkLive();
   for(const g of[0,1]){
@@ -1080,6 +2163,7 @@ function renderGame(fr){
   $('rsL').textContent=s.over?'もう一回（先手交代）':'最初から';
   const myTurn=!net||me===s.turn,cl=!s.over&&G.claim&&myTurn&&!waiting?G.claim(s):null;
   $('claim').hidden=!cl;if(cl)$('claim').textContent=cl.label;
+  {const ga=(!rp&&!s.over&&G.acts&&myTurn&&!waiting?G.acts(s):[]).concat(G.uacts?G.uacts(s):[]);$('gacts').innerHTML=ga.map(a=>`<button class="btn${a.pri?' pri':''}" data-ga="${a.k}">${esc(a.label)}</button>`).join('')}
   $('resign').hidden=!G.resign||!!s.over||!!waiting;
   $('faceT').setAttribute('aria-pressed',settings.face);
   $('rpbar').hidden=!rp;['undo','restart'].forEach(id=>$(id).hidden=!!rp);if(rp){$('resign').hidden=true;$('claim').hidden=true;
@@ -1119,16 +2203,27 @@ const pad=n=>String(n).padStart(2,'0');
 const fmtAt=t=>{const d=new Date(t);return`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 function afterMove(){const A=app();if(A.s.over&&!A.recorded){record(1);A.recorded=true;{const id=addRecord(net?(net.rec||[]).concat([JSON.stringify(A.s)]):A.hist.concat([JSON.stringify(A.s)]));if(net)net.recId=id;else A.recId=id}setTimeout(()=>{if(app()&&app().s.over&&!$('game').hidden&&$('dlg').hidden)showResult()},800)}}
 
-$('board').addEventListener('click',ev=>{if(rp)return;
-  const A=app();if(!A||A.s.over)return;
+function runMove(fn){const A=app();if(!A||A.s.over)return;
   if(net){if(!net.names[1-net.seat]||!net.conn)return;if(myG()!==A.s.turn){$('note').textContent='相手の番です。少し待ってね';return}}
-  const before=JSON.stringify(A.s),tb=A.s.turn,r=GM[cur].tap(A.s,ev);if(!r)return;if(r===2)clkCharge(tb);
+  const before=JSON.stringify(A.s),tb=A.s.turn,r=fn(A.s);if(!r)return;if(r===2)clkCharge(tb);
   if(r===2){A.hist.push(before);const cap=net?30:400;if(A.hist.length>cap)A.hist.shift()}
   if(r===2)afterMove();
   renderGame(r===2);
   if(r===2&&net)push();
   save();
-});
+}
+$('board').addEventListener('click',ev=>{if(rp)return;if(Date.now()-V3R.skip<300)return;runMove(s=>GM[cur].tap(s,ev))});
+$('gacts').addEventListener('click',ev=>{const b=ev.target.closest('[data-ga]');if(!b)return;const k=b.dataset.ga,G=GM[cur];
+  if(k.startsWith('ui:')){G.uact(k.slice(3));renderGame(false);return}if(rp)return;runMove(s=>G.act(s,k))});
+/* ---------- 3D視点（スワイプで回転） ---------- */
+const V3R={cam:{},skip:0,d:null,raf:0};
+function v3cam(id){const G=GM[id],c=V3R.cam[id]||(V3R.cam[id]=Object.assign({yaw:-.6,pitch:.75},G.cam||{}));return c}
+$('board').addEventListener('pointerdown',ev=>{const sv=ev.target.closest('svg.v3');if(!sv||!cur)return;const c=v3cam(cur);V3R.d={x:ev.clientX,y:ev.clientY,id:cur,moved:false,y0:c.yaw,p0:c.pitch,w:sv.getBoundingClientRect().width||300}});
+window.addEventListener('pointermove',ev=>{const d=V3R.d;if(!d)return;const dx=ev.clientX-d.x,dy=ev.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<9)return;d.moved=true;
+  const c=v3cam(d.id),k=(app()&&GM[d.id].sided===2&&net&&myG()===1)?-1:1;c.yaw=d.y0-dx/d.w*3.4;c.pitch=Math.max(.12,Math.min(1.5,d.p0+dy/d.w*2.4));
+  if(!V3R.raf)V3R.raf=requestAnimationFrame(()=>{V3R.raf=0;if(cur===d.id)renderGame(false)})},{passive:true});
+const v3end=()=>{const d=V3R.d;if(!d)return;V3R.d=null;if(d.moved)V3R.skip=Date.now()};
+window.addEventListener('pointerup',v3end);window.addEventListener('pointercancel',v3end);
 let dragBefore=null;
 $('board').addEventListener('pointerdown',ev=>{if(rp)return;const A=app(),G=GM[cur];if(!A||A.s.over||!G||!G.drag)return;
   if(net&&(!net.names[1-net.seat]||!net.conn||myG()!==A.s.turn))return;
@@ -1140,7 +2235,7 @@ const endDrag=ev=>{if(dragBefore==null)return;const A=app(),before=dragBefore;dr
   if(r===2){A.hist.push(before);afterMove();renderGame(true);if(net)push();save()}else renderGame(false)};
 $('board').addEventListener('pointerup',endDrag);$('board').addEventListener('pointercancel',endDrag);
 $('undo').addEventListener('click',()=>{if(rp||!canUndo())return;const A=app();clkCharge(A.s.turn);if(A.s.over&&A.recorded){record(-1);A.recorded=false;const rid=net?net.recId:A.recId;if(rid){dropRecord(rid);if(net)net.recId=null;else A.recId=null}}A.s=JSON.parse(A.hist.pop());renderGame(false);if(net)push();save()});
-$('restart').addEventListener('click',()=>{if(app().s.over){newSession(cur,!app().swap);renderGame(false);save()}else dlg(`<h3>最初からやり直す？</h3><p>いまの対局は消えます。${net?'相手の画面もやり直しになります。':''}</p><div class="row"><button class="btn pri" data-act="reset">やり直す</button><button class="btn" data-act="close">やめる</button></div>`)});
+$('restart').addEventListener('click',()=>{if(app().s.over){newSession(cur,!app().swap);renderGame(false);save()}else dlg(`<h3>最初からやり直す？</h3><p>いまの対局は消えます。${net?'相手の画面もやり直しになります。':''}</p>${optForm(cur)}<div class="row"><button class="btn pri" data-act="reset">やり直す</button><button class="btn" data-act="close">やめる</button></div>`)});
 function endBy(over,msg){const A=app();clkCharge(A.s.turn);A.hist.push(JSON.stringify(A.s));A.s.over=over;A.s.msg=msg;A.s.sel=null;A.s.pend=null;afterMove();renderGame(false);if(net)push();save()}
 $('claim').addEventListener('click',()=>{const A=app(),G=GM[cur];if(!A||A.s.over||!G.claim)return;if(net&&myG()!==A.s.turn)return;const cl=G.claim(A.s);if(cl)endBy({w:cl.w},cl.msg)});
 $('resign').addEventListener('click',()=>{const A=app();if(!A||A.s.over)return;const who=net?myG():A.s.turn;dlg(`<h3>投了しますか？</h3><p>${esc(nm(who))}の負けになります。</p><div class="row"><button class="btn pri" data-act="resign">投了する</button><button class="btn" data-act="close">やめる</button></div>`)});
@@ -1152,7 +2247,9 @@ $('faceBtn').addEventListener('click',toggleFace);
 $('faceT').addEventListener('click',toggleFace);
 $('mLocal').addEventListener('click',()=>{settings.mode='local';renderHome();save()});
 $('mOnline').addEventListener('click',()=>{settings.mode='online';renderHome();save()});
-$('shelf').addEventListener('click',ev=>{const b=ev.target.closest('[data-g]');if(!b)return;if(settings.mode==='online')createRoom(b.dataset.g);else openGame(b.dataset.g)});
+$('shelf').addEventListener('click',ev=>{const b=ev.target.closest('[data-g]');if(!b)return;const id=b.dataset.g,on=settings.mode==='online';
+  if(GM[id].opts&&(on||!games[id]||games[id].s.over)){dlg(`<h3>${GM[id].name}</h3>${optForm(id)}<div class="row"><button class="btn pri" data-act="start:${id}">${on?'部屋を作る':'はじめる'}</button><button class="btn" data-act="close">やめる</button></div>`);return}
+  if(on)createRoom(id);else openGame(id)});
 ['nA','nB'].forEach((id,k)=>{$(id).addEventListener('input',e=>{settings.names[k]=e.target.value.trim()||(k?'ミオ':'ハル');save()});$(id).addEventListener('change',renderHome)});
 ['tm0','tm1','tm0b','tm1b'].forEach(id=>$(id).addEventListener('change',e=>{const k=id.startsWith('tm0')?0:1;settings.tm=(settings.tm||[0,0]).slice();settings.tm[k]=+e.target.value;fillTm();save()}));
 $('nMe').addEventListener('input',e=>{settings.me=e.target.value.trim();save()});
@@ -1164,7 +2261,8 @@ $('dlg').addEventListener('click',ev=>{
   if(a==='pick'){dlg(`<h3>ゲームを変える</h3><p>相手の画面も切り替わります。</p><div class="picks">${ORDER.map(id=>`<button class="btn" data-act="g:${id}">${GM[id].name}</button>`).join('')}</div><div class="row"><button class="btn" data-act="close">やめる</button></div>`);return}
   closeDlg();
   if(a==='again'){newSession(cur,!app().swap);renderGame(false);save()}
-  else if(a==='reset'){newSession(cur,app().swap);renderGame(false);save()}
+  else if(a==='reset'){readOpts(cur);newSession(cur,app().swap);renderGame(false);save()}
+  else if(a.startsWith('start:')){const id=a.slice(6);readOpts(id);if(settings.mode==='online')createRoom(id);else{const sw=games[id]&&games[id].s.over?!games[id].swap:false;games[id]=fresh(id,sw);openGame(id)}}
   else if(a.startsWith('g:')){const id=a.slice(2);if(GM[id]){net.sess=fresh(id,false,null);net.rec=[];net.recId=null;cur=id;push();renderGame(false)}}
   else if(a==='leave')leave();
   else if(a.startsWith('recdel:')){dropRecord(a.slice(7));renderTabs()}
@@ -1277,6 +2375,7 @@ $('rpbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-rp]');
 const recResult=r=>r.w<0?'引き分け':`${esc(r.names[r.w]||'')}の勝ち`;
 let tab='home';
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
+Object.assign(PV,PVX);
 const thumb=id=>`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PV[id]()}</svg>`;
 function setTab(t){tab=t;for(const[k,id]of[['home','tHome'],['list','tList'],['match','tMatch'],['rank','tRank']])$(id).hidden=k!==t;
   document.querySelectorAll('.tabbar [data-tab]').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
