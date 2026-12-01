@@ -7,3 +7,6 @@ services:
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeploy: true
+    envVars:
+      - key: SECRET
+        generateValue: true

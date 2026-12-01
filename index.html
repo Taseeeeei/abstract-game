@@ -1043,6 +1043,19 @@ const xlines=(pts,edges,w)=>`<g stroke="${XLN}" stroke-width="${w}" stroke-linec
 const adjOf=(n,edges)=>{const A=Array.from({length:n},()=>[]);for(const[a,b]of edges){A[a].push(b);A[b].push(a)}return A};
 /* 自分の手番でない時に s.over 判定用のヘルパ */
 const endIfStuck=(s,G)=>{if(!G.moves(s).length){s.over={w:1-s.turn};s.msg=`{${s.turn}}は動かせる手がありません`;return true}return false};
+/* ---------- 受け取ったデータの検査（オンライン対戦の相手や保存データは信用しない） ---------- */
+/* 盤面の文字列に HTML として意味を持つ文字が入っていたら受け付けない。盤面は画面に描くときに文字列として埋め込むため */
+const SEC_BAD=/[<>"'`&\\]/,SEC_KEY=/^[A-Za-z0-9_.,:|-]{0,64}$/;
+function safeVal(v,d,cnt){if(++cnt.n>300000||d>20)return false;if(v===null||typeof v==='boolean')return true;if(typeof v==='number')return Number.isFinite(v);
+  if(typeof v==='string')return v.length<=4000&&!SEC_BAD.test(v);
+  if(Array.isArray(v))return v.length<=20000&&v.every(x=>safeVal(x,d+1,cnt));
+  if(typeof v==='object'){{const pr=Object.getPrototypeOf(v);if(pr!==null&&Object.getPrototypeOf(pr)!==null)return false}for(const k of Object.keys(v)){if(!SEC_KEY.test(k)||k==='__proto__'||k==='constructor'||k==='prototype')return false;if(!safeVal(v[k],d+1,cnt))return false}return true}
+  return false}
+const ownGame=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(GM,id);
+function safeSess(x){try{if(!x||typeof x!=='object'||Array.isArray(x)||!ownGame(x.gid))return false;if(!x.s||typeof x.s!=='object'||Array.isArray(x.s)||!Array.isArray(x.hist)||x.hist.length>400)return false;
+  const cnt={n:0},rest={};for(const k of Object.keys(x))if(k!=='hist')rest[k]=x[k];if(!safeVal(rest,0,cnt))return false;
+  for(const h of x.hist){if(typeof h!=='string'||h.length>400000)return false;const o=JSON.parse(h);if(!o||typeof o!=='object'||!safeVal(o,0,cnt))return false}return true}catch(e){return false}}
+const safeRec=r=>{try{return!!r&&typeof r==='object'&&ownGame(r.gid)&&Array.isArray(r.frames)&&safeVal(r.frames,0,{n:0})&&Array.isArray(r.names)}catch(e){return false}};
 /* ---------- 囲碁・純碁 ---------- */
 const goNb=(N,i)=>{const r=i/N|0,c=i%N,o=[];if(r)o.push(i-N);if(r<N-1)o.push(i+N);if(c)o.push(i-1);if(c<N-1)o.push(i+1);return o};
 function goGroup(b,N,i){const p=b[i],st=[i],seen=new Set(st);let lib=0;const ls=new Set();
@@ -2186,10 +2199,90 @@ PVX.linkslider=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(l
   for(const[r,c]of[[0,0],[0,1],[0,5],[0,6],[1,0],[1,6],[5,0],[5,6],[6,0],[6,1],[6,5],[3,4]])o+=`<rect x="${29.6+c*9}" y="${8.6+r*9}" width="7" height="7" rx="1.4" fill="#5d76b8"/>`;return o+`<circle cx="33" cy="12" r="3" fill="${C2[1]}"/><circle cx="69" cy="39" r="3" fill="${C2[0]}"/>`};
 PVX.zymmetry=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<8;r++)for(let c=0;c<12;c++)o+=`<rect x="${c*10}" y="${r*10}" width="9.2" height="9.2" rx="1" fill="#14245e"/>`;
   for(const[r,c]of[[2,2],[3,1],[3,2],[3,3],[4,2],[5,8],[5,9]])o+=pvDisc(c*10+4.6,r*10+4.6,3.8,'pvB');for(const[r,c]of[[1,7],[2,6],[2,7],[2,8],[1,8],[5,4],[6,4]])o+=pvDisc(c*10+4.6,r*10+4.6,3.8,'pvW');return o};
-if(typeof window!=='undefined')window.__ev=x=>eval(x);
+/* ---------- タメルラン・チェス ---------- */
+/* 盤：11列×10段（index=r*11+f, r=0が黒側）＋城塞2つ：110=白の城塞（2段目の右）、111=黒の城塞（9段目の左） */
+const TM_N=112,TM_CIT=[110,111];
+const tmXY=i=>i===110?[11,8]:i===111?[-1,1]:[i%11,i/11|0];
+const tmAt=(f,r)=>f===11&&r===8?110:f===-1&&r===1?111:f>=0&&f<11&&r>=0&&r<10?r*11+f:-1;
+const TM_ROY={K:3,Z:2,A:1};
+const TM_J={K:'王',Z:'太',A:'僭',F:'将',V:'宰',G:'麒',T:'哨',N:'馬',R:'車',E:'象',C:'駝',D:'攻',P:'兵',X:'兵'};
+const TM_NAME={K:'シャー',Z:'太子',A:'僭王',F:'フィルズ',V:'ワズィール',G:'ズラーファ',T:'タリア',N:'ファラス',R:'ルフ',E:'ピール',C:'ジャマル',D:'ダッバーダ',P:'兵'};
+const tmRoyals=(b,o)=>b.map((p,i)=>p&&p[0]===o&&TM_ROY[p[1]]?i:-1).filter(i=>i>=0);
+const tmTop=(b,o)=>Math.max(0,...tmRoyals(b,o).map(i=>TM_ROY[b[i][1]]));
+function tmTg(b,i,cap){const p=b[i],o=p[0],t=p[1],[f,r]=tmXY(i),out=[];
+  const can=j=>j>=0&&j<110&&(!b[j]||(b[j][0]!==o&&b[j][1]!=='X'));
+  const leap=ds=>{for(const[a,c]of ds){const j=tmAt(f+a,r+c);if(j>=0&&j<110&&can(j))out.push(j)}};
+  if(TM_ROY[t]){for(const[a,c]of CAL){const j=tmAt(f+a,r+c);if(j<0)continue;if(j>=110){if(cap||b[j])continue;const own=(j===110)===(o===0);if(own?t!=='A':TM_ROY[t]!==tmTop(b,o))continue;out.push(j)}else if(can(j))out.push(j)}return out}
+  if(i>=110)return out;
+  if(t==='F')leap(CDG);else if(t==='V')leap(COR);else if(t==='N')leap(CN8);else if(t==='E')leap([[2,2],[2,-2],[-2,2],[-2,-2]]);else if(t==='D')leap([[2,0],[-2,0],[0,2],[0,-2]]);
+  else if(t==='C')leap([[1,3],[1,-3],[-1,3],[-1,-3],[3,1],[3,-1],[-3,1],[-3,-1]]);
+  else if(t==='R'){for(const[a,c]of COR){let x=f+a,y=r+c;for(;;){const j=tmAt(x,y);if(j<0||j>=110)break;if(b[j]){if(can(j))out.push(j);break}out.push(j);x+=a;y+=c}}}
+  else if(t==='T'){for(const[a,c]of CDG){let x=f+a,y=r+c,k=1;for(;;){const j=tmAt(x,y);if(j<0||j>=110)break;if(b[j]){if(k>=2&&can(j))out.push(j);break}if(k>=2)out.push(j);x+=a;y+=c;k++}}}
+  else if(t==='G'){for(const[a,c]of CDG){const j0=tmAt(f+a,r+c);if(j0<0||j0>=110||b[j0])continue;for(const[da,dc]of[[a,0],[0,c]]){let x=f+a+da,y=r+c+dc,k=1;for(;;){const j=tmAt(x,y);if(j<0||j>=110)break;if(b[j]){if(k>=3&&can(j))out.push(j);break}if(k>=3)out.push(j);x+=da;y+=dc;k++}}}}
+  else if(t==='P'){const d=o?1:-1;if(!cap){const j=tmAt(f,r+d);if(j>=0&&j<110&&!b[j])out.push(j)}for(const a of[-1,1]){const j=tmAt(f+a,r+d);if(j<0||j>=110)continue;if(cap||(b[j]&&can(j)))out.push(j)}}
+  return out}
+const tmAtt=(b,sq,by)=>sq>=0&&sq<110&&b.some((p,i)=>p&&p[0]===by&&tmTg(b,i,1).includes(sq));
+/* 兵の兵を置き直せるか：フォーク（2つ以上を同時に攻撃）か、攻撃した相手の駒が逃げられない */
+function tmDropOk(b,t,o){const[f,r]=tmXY(t),d=o?1:-1,nb=b.slice();nb[t]=[o,'P','P',1];const hit=[-1,1].map(a=>tmAt(f+a,r+d)).filter(j=>j>=0&&j<110&&nb[j]&&nb[j][0]!==o&&nb[j][1]!=='X');
+  if(hit.length>=2)return true;return hit.some(j=>!tmTg(nb,j,0).length)}
+function tmApply(b,m,o){b=b.slice();const p=b[m.f];
+  if(m.k==='swap'){const x=b[m.t];b[m.t]=p;b[m.f]=x;return b}
+  if(m.k==='drop'){b[m.t]=[o,'P','P',p[2]];b[m.f]=null;return b}
+  b[m.t]=p;b[m.f]=null;
+  if(m.k==='citsw'){const r=tmRoyals(b,o).filter(i=>i<110&&b[i][1]!=='K').sort((x,y)=>TM_ROY[b[y][1]]-TM_ROY[b[x][1]])[0];const x=b[r];b[r]=b[m.t];b[m.t]=x;return b}
+  if(p[1]==='P'){const r=tmXY(m.t)[1];if(r===(o?9:0)){if(p[2]==='P'){if(p[3]===0)b[m.t]=[o,'X',1];else if(p[3]===1){const s=tmAt(5,o?2:7);if(b[s]&&TM_ROY[b[s][1]])b[m.t]=[o,'X',2];else{b[s]=[o,'P','P',2];b[m.t]=null}}else b[m.t]=[o,'A']}else b[m.t]=[o,p[2]==='K'?'Z':p[2]]}}
+  return b}
+function tmLegal(s,o,noSwap){const b=s.b,M=[];b.forEach((p,i)=>{if(!p||p[0]!==o)return;
+    if(p[1]==='X'){for(let t=0;t<110;t++){if(t===i||(b[t]&&(TM_ROY[b[t][1]]||b[t][1]==='X')))continue;const[f,r]=tmXY(t);if(r===(o?9:0))continue;if(tmDropOk(b,t,o))M.push({f:i,t,k:'drop'})}return}
+    for(const t of tmTg(b,i,0)){if(t>=110&&(t===111)===(o===0)){M.push({f:i,t,k:'cit'});if(p[1]==='K'&&!s.csw[o]&&tmRoyals(b,o).some(j=>j<110&&b[j][1]!=='K'))M.push({f:i,t,k:'citsw'})}else M.push({f:i,t})}});
+  const safe=m=>{const nb=tmApply(b,m,o),R=tmRoyals(nb,o);return R.length!==1||!tmAtt(nb,R[0],1-o)};
+  let L=M.filter(m=>m.k==='cit'||safe(m));
+  if(!noSwap&&!s.ksw[o]){const k=b.findIndex(p=>p&&p[0]===o&&p[1]==='K'),R=tmRoyals(b,o);if(k>=0&&k<110&&((R.length===1&&tmAtt(b,k,1-o))||!L.length))b.forEach((p,i)=>{if(p&&p[0]===o&&i!==k&&i<110){const m={f:k,t:i,k:'swap'};if(safe(m))L.push(m)}})}
+  return L}
+GM.tamerlane={name:'タメルラン・チェス',sub:'城塞のある11×10の大チェス',ar:13.2/10.6,sided:2,side:['白','黒'],resign:1,
+  tok:g=>`<span class="tk" style="background:${g?'#2a2f45':'#f3e2bf'};color:${g?'#f4f8ff':'#3a2200'};font-weight:900;font-size:14px;box-shadow:inset 0 0 0 2px ${g?'#8fb8ff':'#a0702a'}">王</span>`,
+  rules:['14世紀ごろの中央アジアで遊ばれた大型のチェスです（日本語版ウィキペディアの記述に準拠）。盤は11列×10段で、市松模様はありません。盤の外に2つの城塞があり、白の城塞は白側2段目の右、黒の城塞は黒側2段目の左にあります。このアプリでは白が先手です。','王（シャー）：8方向に1マス。将（フィルズ）：斜めに1マス。宰（ワズィール）：縦横に1マス。麒（ズラーファ）：斜めに1マス進んでから、縦か横にまっすぐ3マス以上（飛び越えなし）。哨（タリア）：ビショップのように斜めに進むが、最低2マス進む。馬（ファラス）：ナイトと同じ。車（ルフ）：ルークと同じ。象（ピール）：斜めにちょうど2マス跳ぶ。駝（ジャマル）：縦横3マス＋横縦1マスの位置へ跳ぶ。攻（ダッバーダ）：縦横にちょうど2マス跳ぶ。','兵：前に1マス進み、斜め前の相手を取ります（2マス進みやアンパッサン、キャスリングはなし）。兵にはそれぞれ対応する駒があり（右下の小さな字）、最終段に着くとその駒に成ります。王の兵は太子（王と同じ動き）になります。','兵の兵：1回目に最終段に着くとその場で動けなくなり、取られなくもなります（金色の輪）。その後、2つ以上の駒を同時に攻撃できる（両取り）か、攻撃した相手の駒が動けなくなる場所があれば、そこへ持ち上げて置き直せます（その場所の駒は敵味方を問わず取り除かれます）。2回目に最終段に着くと王の兵の初期位置に戻り、3回目で僭王（王と同じ動き）になります。','王・太子・僭王が2つ以上あるうちは普通の駒のように取り合えます。最後の1つをチェックメイトするか、ステイルメイト（指せる手がない状態）にすれば勝ち。相手を王だけにしても勝ちにはなりません。','王の入れ替え：1局に1回だけ、王手されたとき（または指せる手がないとき）に、王と味方の駒1つの位置を入れ替えられます（「王の入れ替え」ボタン）。','城塞：王・太子・僭王のうち、盤上でいちばん位の高い駒だけが相手の城塞に入れます。王が相手の城塞に入ると引き分けです。太子か僭王がいれば、1回だけその駒と位置を入れ替えて対局を続けることもできます。僭王は自分の城塞に入れる唯一の駒で、そこでは攻撃されず、相手が城塞に入って引き分けにするのを防げます。','同じ局面のくり返しや50手ルールによる引き分けはありません。'],
+  init(){const b=Array(TM_N).fill(null),R1=['E',null,'C',null,'D',null,'D',null,'C',null,'E'],R2=['R','N','T','G','F','K','V','G','T','N','R'],PP=['P','D','C','E','F','K','V','G','T','N','R'];
+    for(let f=0;f<11;f++){if(R1[f]){b[99+f]=[0,R1[f]];b[f]=[1,R1[f]]}b[88+f]=[0,R2[f]];b[11+f]=[1,R2[f]];b[77+f]=[0,'P',PP[f],0];b[22+f]=[1,'P',PP[f],0]}
+    return{b,turn:0,ksw:[0,0],csw:[0,0],sel:null,swm:false,pend:null}},
+  cap:3000,
+  moves(s){return tmLegal(s,s.turn)},
+  play(s,m){const o=s.turn,q=1-o,L=tmLegal(s,o),ok=L.find(x=>x.f===m.f&&x.t===m.t&&(x.k||'')===(m.k||''));if(!ok)return 0;const cap=s.b[m.t]&&s.b[m.t][0]===q;
+    s.b=tmApply(s.b,ok,o);s.sel=null;s.swm=false;s.pend=null;s.last=[m.f,m.t];s.mv=ok.k==='swap'?[[m.f,m.t],[m.t,m.f]]:ok.k==='citsw'?null:[[m.f,m.t]];s.msg=cap?`{${o}}が取りました`:'';
+    if(ok.k==='swap'){s.ksw[o]=1;s.msg=`{${o}}が王を入れ替えました`}
+    if(ok.k==='drop')s.msg=`{${o}}が兵の兵を置き直しました`;
+    if(ok.k==='cit'){s.over={w:-1};s.msg=`{${o}}の${TM_NAME[s.b[m.t][1]]}が相手の城塞に入りました（引き分け）`;return 2}
+    if(ok.k==='citsw'){s.csw[o]=1;s.msg=`{${o}}の王が城塞に入り、位置を入れ替えて続けます`}
+    s.turn=q;const R=tmRoyals(s.b,q),chk=R.length===1&&tmAtt(s.b,R[0],o);
+    if(!tmLegal(s,q).length){s.over={w:o};s.msg=chk?'チェックメイト':'ステイルメイト（指せる手がない）';return 2}
+    if(chk)s.msg=(s.msg?s.msg+'。':'')+`{${q}}に王手`;return 2},
+  tap(s,ev){if(s.pend)return 0;const i=idx(ev);if(i<0)return 0;const o=s.turn,L=tmLegal(s,o);
+    if(s.swm){const m=L.find(m=>m.k==='swap'&&m.t===i);if(m)return this.play(s,m);s.swm=false;return 1}
+    if(s.sel!=null){const C=L.filter(m=>m.f===s.sel&&m.t===i&&m.k!=='swap');if(C.length===1)return this.play(s,C[0]);if(C.length>1){s.pend=C;return 1}}
+    if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m.f===i&&m.k!=='swap')){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
+  acts(s){if(s.pend)return[{k:'cit',label:'引き分けにする'},{k:'citsw',label:'入れ替えて続ける',pri:1},{k:'x',label:'やめる'}];
+    return tmLegal(s,s.turn).some(m=>m.k==='swap')?[{k:'swap',label:s.swm?'入れ替えをやめる':'王の入れ替え',pri:!s.swm}]:[]},
+  act(s,k){if(k==='swap'){s.swm=!s.swm;s.sel=null;return 1}if(!s.pend)return 0;if(k==='x'){s.pend=null;return 1}const m=s.pend.find(x=>x.k===k);return m?this.play(s,m):0},
+  pos(i,flip){const[f,r]=tmXY(i);return flip?[10-f+1.1,9-r+.3]:[f+1.1,r+.3]},
+  anim(s,bd,flip){svgAnim(bd,s,i=>{const[x,y]=this.pos(i,flip);return[x+.5,y+.5]})},
+  view(s,fr,flip){const o=s.turn,L=s.over||s.pend?[]:tmLegal(s,o),tg=new Set(L.filter(m=>s.swm?m.k==='swap':(m.f===s.sel&&m.k!=='swap')).map(m=>m.t)),R=s.over?[]:tmRoyals(s.b,o),chk=R.length===1&&tmAtt(s.b,R[0],1-o)?R[0]:-1;
+    let h=`<rect x="1" y=".2" width="11.2" height="10.2" rx=".2" fill="#0a1230"/>`;
+    for(let i=0;i<TM_N;i++){const[x,y]=this.pos(i,flip),cit=i>=110;h+=`<rect data-i="${i}" x="${x+.03}" y="${y+.03}" width=".94" height=".94" rx="${cit?.3:.06}" fill="${cit?(i===110?'#7a5a1a':'#3a2a6e'):'#1d3270'}" stroke="${cit?'#ffd24a':'none'}" stroke-width=".04"/>`;
+      if(s.last&&s.last.includes(i))h+=`<rect x="${x+.03}" y="${y+.03}" width=".94" height=".94" rx=".06" fill="rgba(59,158,255,.32)" pointer-events="none"/>`}
+    for(let i=0;i<TM_N;i++){const p=s.b[i],[x0,y0]=this.pos(i,flip),x=x0+.5,y=y0+.5;
+      if(p){const wt=!p[0],roy=TM_ROY[p[1]];h+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".43" fill="${wt?'#f3e2bf':'#2a2f45'}" stroke="${i===chk?'#ff4d6d':roy?'#ffd24a':wt?'#a0702a':'#8fb8ff'}" stroke-width="${i===chk||roy?.08:.05}"/>`+
+        `<text x="${x}" y="${y-(p[1]==='P'?.05:0)}" font-size="${p[1]==='P'?.4:.46}" font-weight="900" text-anchor="middle" dy=".35em" fill="${wt?'#3a2200':'#f4f8ff'}">${TM_J[p[1]]}</text>`+
+        (p[1]==='P'?`<text x="${x+.2}" y="${y+.24}" font-size=".2" font-weight="900" text-anchor="middle" dy=".35em" fill="${wt?'#a0302a':'#ffd24a'}">${TM_J[p[2]==='K'?'Z':p[2]]}${p[2]==='P'&&p[3]?p[3]:''}</text>`:'')+
+        (p[1]==='X'?`<circle cx="${x}" cy="${y}" r=".38" fill="none" stroke="#ffd24a" stroke-width=".06" stroke-dasharray=".1 .06"/>`:'')+`</g>`}
+      if(i===s.sel)h+=xsel(x,y,.47);if(tg.has(i))h+=p?xring(x,y,.45):xhint(x,y,.14)}
+    return xsvg('0 0 13.2 10.6',h)}};
+EXT_ORDER.push('tamerlane');
+PVX.tamerlane=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<7;r++)for(let c=0;c<11;c++)o+=`<rect x="${5+c*10}" y="${5+r*10}" width="9.4" height="9.4" rx="1" fill="#1d3270"/>`;
+  for(const[r,c,t,w]of[[0,5,'王',0],[0,3,'麒',0],[1,1,'兵',0],[1,6,'兵',0],[5,5,'王',1],[5,7,'駝',1],[4,2,'兵',1],[4,8,'兵',1],[3,4,'象',1]])o+=`<circle cx="${9.7+c*10}" cy="${9.7+r*10}" r="4.4" fill="${w?'#f3e2bf':'#2a2f45'}"/><text x="${9.7+c*10}" y="${12.7+r*10}" font-size="7" font-weight="900" text-anchor="middle" fill="${w?'#3a2200':'#f4f8ff'}">${t}</text>`;return o};
+if(typeof location!=='undefined'&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))window.__ev=x=>eval(x);
 /*EXT-END*/
 if(typeof window!=="undefined")window.GM=GM;
-const ORDER=(()=>{const base=['shogi','minishogi','qshogi','chess','zh','cchess','raum','makruk','chaturanga','xiangqi',
+const ORDER=(()=>{const base=['shogi','minishogi','qshogi','chess','zh','cchess','raum','makruk','chaturanga','tamerlane','xiangqi',
   'go','jungo','zymmetry','reversi','nipp','hex','twixt','gomoku','renju','connect4','c3d','ttt','qttt','pentago','quarto','orbito','squares','dots','mosaic','pylos',
   'checkers','hasami','abalone','amazons','loa','surakarta','slipe','linkslider','nocca','nonaga','quoridor','tafl','morris','musashi','hare','foxhens','mutorere','mancala','mancalab'];
   return base.concat(EXT_ORDER.filter(k=>!base.includes(k))).filter(k=>GM[k])})();
@@ -2318,7 +2411,7 @@ function showResult(){const A=app(),s=A.s,G=GM[cur],w=s.over.w,sc=G.score?G.scor
   const head=w<0?'引き分け':net?((w^(A.swap?1:0))===net.seat?'あなたの勝ち！':`${esc(nm(w))}の勝ち`):esc(nm(w))+'の勝ち！';
   dlg(`<h3>${head}</h3>${sc?`<p class="big">${esc(nm(0))} ${sc[0]} – ${sc[1]} ${esc(nm(1))}</p>`:''}${s.msg?`<p>${esc(s.msg).replace(/\{(\d)\}/g,(_,g)=>esc(nm(+g)))}</p>`:''}<p>${net?'この部屋':G.name}の通算：${pn(0)} ${t[0]}勝、${pn(1)} ${t[1]}勝${t[2]?`、引き分け ${t[2]}`:''}</p><div class="row"><button class="btn pri" data-act="again">先手を交代してもう一回</button>${net?'<button class="btn" data-act="pick">ゲームを変える</button>':''}<button class="btn" data-act="close">盤面を見る</button><button class="btn" data-act="home">${net?'退出する':'ゲーム一覧へ'}</button></div>`,'result')}
 const RECK='bgbox-records',STRIP=['sel','dsel','pend','ghost','reps','rk','pos','rep','prog'];
-let records=[];try{records=JSON.parse(localStorage.getItem(RECK)||'[]')||[]}catch(e){}
+let records=[];try{records=JSON.parse(localStorage.getItem(RECK)||'[]')||[];if(!Array.isArray(records))records=[];records=records.filter(safeRec)}catch(e){records=[]}
 const frameStr=st=>{const o=typeof st==='string'?JSON.parse(st):JSON.parse(JSON.stringify(st));for(const k of STRIP)delete o[k];if(o.mode)o.mode='move';return JSON.stringify(o)};
 function saveRecords(){for(;;){try{localStorage.setItem(RECK,JSON.stringify(records));return}catch(e){if(records.length<=1)return;records.pop()}}}
 function addRecord(frames){const A=app(),s=A.s,G=GM[cur];if(!s.over)return null;
@@ -2439,7 +2532,7 @@ function rejoin(){const N=net;if(!N)return;dial({t:'join',code:N.code,token:N.to
 function onMsg(m){
   const N=net;
   if(m.t==='joined'){
-    N.first=false;N.code=m.code;N.seat=m.seat;N.token=m.token;N.v=m.v;if(m.sess)N.sess=m.sess;cur=N.sess.gid;if(!N.rec||!N.rec.length)trackRec(N.sess.s);
+    if(m.sess&&!safeSess(m.sess)){badData();return}N.first=false;N.code=m.code;N.seat=m.seat;N.token=m.token;N.v=m.v;if(m.sess)N.sess=m.sess;cur=N.sess.gid;if(!N.rec||!N.rec.length)trackRec(N.sess.s);
     try{localStorage.setItem(ROOMK,JSON.stringify({code:N.code,token:N.token,seat:N.seat}))}catch(e){}
     if(dlgKind==='busy')closeDlg();show('game');renderGame(false);
   }else if(m.t==='room'){
@@ -2447,6 +2540,7 @@ function onMsg(m){
     if(!N.names[1-N.seat]&&dlgKind!=='invite'&&$('dlg').hidden)invite();
     if(!had&&N.names[1-N.seat]&&dlgKind==='invite')closeDlg();
   }else if(m.t==='state'){
+    if(!safeSess(m.sess)){badData();return}
     const was=N.sess&&N.sess.s.over,newGame=!N.sess||N.sess.gid!==m.sess.gid||(!m.sess.hist.length&&!m.sess.s.over);
     if(newGame){N.rec=[];N.recId=null}clkStart=Date.now();clkPaused=false;N.v=m.v;N.sess=m.sess;cur=N.sess.gid;trackRec(N.sess.s);
     if(N.sess.s.over&&!was){N.recId=addRecord(N.rec)}
@@ -2459,6 +2553,7 @@ function onMsg(m){
     dlg(`<h3>うまくいきませんでした</h3><p>${esc(m.msg||'')}</p><div class="row"><button class="btn pri" data-act="close">とじる</button></div>`);
   }
 }
+function badData(){if(dlgKind!=='bad')dlg('<h3>受け取ったデータを無視しました</h3><p>相手から正しくない形の盤面データが届いたため、表示しませんでした。おかしいと感じたら部屋を出てください。</p><div class="row"><button class="btn pri" data-act="close">とじる</button></div>','bad')}
 function push(){if(!net)return;trackRec(net.sess.s);net.v++;if(net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'state',v:net.v,sess:net.sess}))}
 function dropNet(){const N=net;net=null;if(N&&N.ws){try{N.ws.close()}catch(e){}}}
 function leave(){if(net&&net.ws&&net.ws.readyState===1)net.ws.send(JSON.stringify({t:'leave'}));dropNet();try{localStorage.removeItem(ROOMK)}catch(e){}cur=null;renderHome();show('home');save()}
@@ -2476,7 +2571,7 @@ const ago=ms=>{const m=Math.floor(ms/60000);return m<1?'たった今':m<60?`${m}
 function renderLobby(d,status){
   const L={set innerHTML(h){$('lobbyList').innerHTML=h;$('lobbyList2').innerHTML=h}};
   if(!d){$('lobbyN').textContent=$('lobbyN2').textContent='';L.innerHTML=`<p class="empty">${status===404||!canNet?'このページではオンライン対戦を使えません。Render で公開したページから開いてください。':'サーバーにつないでいます…（休止中のときは起動に1分ほどかかります）'}</p>`;return}
-  const list=(d.rooms||[]).filter(r=>GM[r.gid]&&/^[A-Z0-9]{4}$/.test(r.code));
+  const list=(Array.isArray(d.rooms)?d.rooms:[]).filter(r=>r&&ownGame(r.gid)&&/^[A-Z0-9]{4}$/.test(r.code));
   $('lobbyN').textContent=$('lobbyN2').textContent=list.length?`${list.length}部屋`:'';
   L.innerHTML=list.length?list.map(r=>`<button class="room" data-code="${r.code}"><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PV[r.gid]()}</svg><span><b>${GM[r.gid].name}</b><small>${esc(r.host||'名無し')}さんが待っています・${ago(Math.max(0,(d.now||Date.now())-(+r.since||0)))}</small></span><span class="go2">参加</span></button>`).join(''):'<p class="empty">いま参加を待っている部屋はありません。ゲームを選ぶと、自分で部屋を作れます。</p>';
 }
