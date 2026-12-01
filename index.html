@@ -389,6 +389,17 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
 .xb text{pointer-events:none;font-family:system-ui,sans-serif}
 .xb .gl{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif}
 .xb .wn{stroke:#ffd24a;stroke-width:.08}
+.zhw{width:100%;height:100%;display:grid;grid-template-rows:minmax(0,1.15fr) minmax(0,8fr) minmax(0,1.15fr);gap:1.5%}
+.zhw .cp{font-size:min(8.6cqw,6.7cqh)}
+.zhh{display:flex;align-items:center;gap:2%;padding:0 2%;border-radius:10px;background:rgba(59,158,255,.07);min-height:0}
+.zhh.on{background:rgba(59,158,255,.18)}.zhh small{color:rgba(207,227,255,.45);font-weight:700;font-size:min(3.2cqw,2.5cqh)}
+.zhp{height:88%;aspect-ratio:1.45;border:0;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center;gap:3%;padding:0;color:inherit;cursor:pointer}
+.zhp.on{background:#3b6fd6}
+.zhp span{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:min(7cqw,5.5cqh);line-height:1}
+.zhp span.wt{color:#f4f8ff;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 0 rgba(0,0,0,.45)}.zhp span.bl{color:#070b1c;text-shadow:0 0 1px #3b9eff,0 0 2px #3b9eff}
+.face .zhp span.up{rotate:180deg}
+.zhp b{font-size:min(3.8cqw,3cqh);color:#ffd24a;font-weight:900}
+.chb .zpm{position:absolute;right:9%;top:9%;width:15%;height:15%;border-radius:50%;background:#ffd24a;box-shadow:0 0 3px #000;pointer-events:none}
 /*EXTCSS-END*/
 </style>
 </head>
@@ -1150,7 +1161,7 @@ function hexWin(b,N,p){const Q=[],seen=new Set(),par=new Map();for(let k=0;k<N;k
   for(let h=0;h<Q.length;h++){const i=Q[h];if(p?i%N===N-1:(i/N|0)===N-1){const path=[];for(let x=i;x>=0;x=par.get(x))path.push(x);return path}
     for(const n of hexNb(N,i))if(b[n]===p&&!seen.has(n)){seen.add(n);par.set(n,i);Q.push(n)}}return null}
 GM.hex={name:'ヘックス',sub:'六角形の盤で対辺をつなぐ',side:['赤','青'],resign:1,
-  ar:s=>{const N=s.N;return((N-1)*1.5+1.2)/((N-1)*.866+1.35)},
+  ar:s=>{const g=hexGeo(s.N);return g.w/g.h},
   opts:[{k:'n',label:'盤の大きさ',ch:[[9,'9×9'],[11,'11×11（標準）'],[13,'13×13']],def:11}],
   tok:g=>`<span class="tk" style="background:${C2[g]};border-radius:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)"></span>`,
   rules:['赤が先手。交互に空いている六角形に自分の色を1つずつ置きます。','赤は上下の赤い辺、青は左右の青い辺を、自分の色のつながった道で結んだら勝ち。引き分けはありません。','スワップ（パイ）ルール：後手の青は最初の1手目だけ、通常の手のかわりに「スワップ」を選べます。赤の石が盤の対角線で折り返した位置の青い石に置きかわり、赤の手番になります。'],
@@ -1160,8 +1171,7 @@ GM.hex={name:'ヘックス',sub:'六角形の盤で対辺をつなぐ',side:['�
     if(s.b[m]!==-1)return 0;s.b[m]=p;s.last=m;s.n++;s.msg='';const w=hexWin(s.b,N,p);if(w){s.over={w:p};s.win=w}else s.turn=1-p;return 2},
   tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
   acts:s=>s.n===1&&s.turn===1?[{k:'swap',label:'スワップ'}]:[],act(s,k){return this.play(s,k)},
-  view(s,fr){const N=s.N,R=.5774,P=i=>[(i%N)+(i/N|0)/2+.6,(i/N|0)*.866+.68];let o='';
-    const W=(N-1)*1.5+1.2,H=(N-1)*.866+1.36;
+  view(s,fr){const N=s.N,R=.5774,P=hexP(N),g=hexGeo(N);let o='';
     const c0=P(0),c1=P(N-1),c2=P(N*N-N),c3=P(N*N-1),off=(a,b,k)=>[a[0]+(a[0]-b[0])*k,a[1]+(a[1]-b[1])*k];
     const ctr=[(c0[0]+c3[0])/2,(c0[1]+c3[1])/2],ex=p=>off(p,ctr,.12);
     const e0=ex(c0),e1=ex(c1),e2=ex(c2),e3=ex(c3),cx=[(e0[0]+e1[0]+e2[0]+e3[0])/4,(e0[1]+e1[1]+e2[1]+e3[1])/4];
@@ -1170,7 +1180,15 @@ GM.hex={name:'ヘックス',sub:'六角形の盤で対辺をつなぐ',side:['�
     s.b.forEach((v,i)=>{const[x,y]=P(i);o+=`<path data-i="${i}" d="${hxPath(x,y,R*1.01)}" fill="${v<0?'#14245e':C2[v]}" stroke="#0a1230" stroke-width=".05"${fr&&i===s.last?' class="pop"':''}/>`;
       if(s.win&&s.win.includes(i))o+=`<circle cx="${x}" cy="${y}" r=".14" fill="#fff" pointer-events="none"/>`});
     if(s.last!=null&&!s.win){const[x,y]=P(s.last);o+=`<circle cx="${x}" cy="${y}" r=".12" fill="#fff" pointer-events="none"/>`}
-    return xsvg(`0 0 ${W.toFixed(2)} ${H.toFixed(2)}`,o)}};
+    return xsvg(`${g.x.toFixed(3)} ${g.y.toFixed(3)} ${g.w.toFixed(3)} ${g.h.toFixed(3)}`,`<g transform="rotate(${g.d})">${o}</g>`)}};
+const hexP=N=>i=>[(i%N)+(i/N|0)/2+.6,(i/N|0)*.866+.68];
+const HEXC={};
+/* 盤を画面の縦横比に合わせて少し回転させ、できるだけ大きく表示する（0〜30度） */
+function hexGeo(N){const st=typeof document!=='undefined'&&document.querySelector('.stage'),A=st&&st.clientHeight>50?st.clientWidth/st.clientHeight:.83,key=N+':'+A.toFixed(2);if(HEXC[key])return HEXC[key];
+  const P=hexP(N),pts=[];for(let i=0;i<N*N;i++){const[x,y]=P(i);for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);pts.push([x+.62*Math.cos(a),y+.62*Math.sin(a)])}}
+  let best=null;for(let d=0;d<=30;d++){const t=d*Math.PI/180,c=Math.cos(t),sn=Math.sin(t);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of pts){const X=x*c-y*sn,Y=x*sn+y*c;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
+    const w=x1-x0+.5,h=y1-y0+.5,sc=Math.min(A/w,1/h);if(!best||sc>best.sc+1e-9)best={sc,d,x:x0-.25,y:y0-.25,w,h}}
+  return HEXC[key]=best}
 /* ---------- ツイクスト ---------- */
 const TWK=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
 function twCross(a,b,c,d,N){if(a===c||a===d||b===c||b===d)return false;const P=i=>[i%N,i/N|0],[ax,ay]=P(a),[bx,by]=P(b),[cx,cy]=P(c),[dx,dy]=P(d);
@@ -1180,25 +1198,34 @@ const twOk=(s,i,p)=>{const N=s.N,r=i/N|0,c=i%N;if(s.b[i]!==-1)return false;if((r
 function twWin(s,p){const N=s.N,adj=new Map();for(const[a,b,q]of s.L)if(q===p){(adj.get(a)||adj.set(a,[]).get(a)).push(b);(adj.get(b)||adj.set(b,[]).get(b)).push(a)}
   const st=[],seen=new Set();s.b.forEach((v,i)=>{if(v===p&&(p?i%N===0:(i/N|0)===0)){st.push(i);seen.add(i)}});
   while(st.length){const i=st.pop();if(p?i%N===N-1:(i/N|0)===N-1)return true;for(const n of adj.get(i)||[])if(!seen.has(n)){seen.add(n);st.push(n)}}return false}
+function twCand(s,p){const N=s.N,o=[];s.b.forEach((v,i)=>{if(v!==p)return;const r=i/N|0,c=i%N;for(const[dr,dc]of TWK){const rr=r+dr,cc=c+dc;if(rr<0||rr>=N||cc<0||cc>=N)continue;const j=rr*N+cc;if(j<i||s.b[j]!==p)continue;
+  if(s.L.some(([a,b])=>(a===i&&b===j)||(a===j&&b===i)))continue;if(!s.L.some(([a,b])=>twCross(i,j,a,b,N)))o.push([i,j])}});return o}
 GM.twixt={name:'ツイクスト',sub:'ペグを橋でつなぐ',ar:1,side:['赤','黒'],resign:1,
   opts:[{k:'n',label:'盤の大きさ',ch:[[24,'24×24（標準）'],[18,'18×18'],[12,'12×12']],def:24}],
   tok:g=>`<span class="tk" style="background:${g?'#e8eefc':C2[0]};width:22px;height:22px"></span>`,
-  rules:['赤が先手。交互に空いている穴にペグを1本ずつ置きます。四隅には置けません。','赤は左右の端の列、黒は上下の端の行には置けません（相手側の陣地）。','自分のペグから桂馬跳び（縦2・横1）の位置に自分のペグがあると、自動で橋（リンク）がかかります。ただし、すでにある橋（どちらの色でも）と交差する橋はかけられません。','赤は上下、黒は左右の自分の陣地の行（列）を、橋でつながったペグの列で結んだら勝ち。','置ける場所がなくなったら引き分け。','スワップルール：黒は1手目だけ「スワップ」を選べます（赤のペグが対角線で折り返した位置の黒いペグになり、赤の手番になります）。','このアプリでは、橋を外したり手動でかけたりする操作はありません（かけられる橋はすべて自動でかかります）。'],
-  init(o){const N=+(o&&o.n)||24;return{N,b:Array(N*N).fill(-1),L:[],turn:0,n:0}},
-  moves(s){const o=[];for(let i=0;i<s.N*s.N;i++)if(twOk(s,i,s.turn))o.push(i);if(s.n===1&&s.turn===1)o.push('swap');return o},
-  link(s,i,p){const N=s.N,r=i/N|0,c=i%N;for(const[dr,dc]of TWK){const rr=r+dr,cc=c+dc;if(rr<0||rr>=N||cc<0||cc>=N)continue;const j=rr*N+cc;if(s.b[j]!==p)continue;
-    if(!s.L.some(([a,b])=>twCross(i,j,a,b,N)))s.L.push([i,j,p])}},
-  play(s,m){const N=s.N,p=s.turn;if(m==='swap'){if(s.n!==1)return 0;const i=s.b.indexOf(0),r=i/N|0,c=i%N;s.b[i]=-1;s.L=[];s.b[c*N+r]=1;s.last=c*N+r;s.n++;s.turn=0;s.msg='{1}がスワップしました';return 2}
-    if(!twOk(s,m,p))return 0;s.b[m]=p;s.last=m;s.n++;s.msg='';this.link(s,m,p);
-    if(twWin(s,p)){s.over={w:p};return 2}
-    s.turn=1-p;if(!this.moves(s).filter(x=>x!=='swap').length){s.over={w:-1};s.msg='置ける場所がなくなりました'}return 2},
-  tap(s,ev){const i=idx(ev);if(i<0)return 0;if(!twOk(s,i,s.turn)){if(s.b[i]===-1){s.msg='そこには置けません';return 1}return 0}return this.play(s,i)},
-  acts:s=>s.n===1&&s.turn===1?[{k:'swap',label:'スワップ'}]:[],act(s,k){return this.play(s,k)},
-  view(s,fr){const N=s.N,P=i=>[i%N+.5,(i/N|0)+.5],col=p=>p?'#e8eefc':C2[0];let o=`<rect width="${N}" height="${N}" rx=".4" fill="${XBG}"/>`;
+  rules:['赤が先手。手番では、空いている穴にペグを1本置きます。四隅には置けません。赤は左右の端の列、黒は上下の端の行には置けません（相手側の陣地）。','ペグを置いたあと、桂馬跳び（縦2・横1）の位置にある自分のペグ同士に、好きなだけブリッジ（橋）をかけられます。かけるかどうかは自由です。すでにある橋（どちらの色でも）と交差する橋はかけられません。','自分の手番中は、自分の橋を外すこともできます（交差していた新しい橋をかけるためなど）。','赤は上下、黒は左右の自分の陣地の行（列）を、橋でつながったペグの列で結んだら勝ち。置ける場所がなくなったら引き分け。','スワップルール：黒は1手目だけ「スワップ」を選べます（赤のペグが対角線で折り返した位置の黒いペグになり、赤の手番になります）。','操作：穴をタップしてペグを置く→点線の橋をタップしてかける（自分の橋をタップすると外す）→「手番を終える」。「全部かける」でかけられる橋をまとめてかけられます。かけられる橋がないときは自動で手番が終わります。'],
+  init(o){const N=+(o&&o.n)||24;return{N,b:Array(N*N).fill(-1),L:[],turn:0,n:0,ph:'peg'}},
+  moves(s){if(s.ph==='link')return twCand(s,s.turn).map(([a,b])=>['l',a,b]).concat(['end']);const o=[];for(let i=0;i<s.N*s.N;i++)if(twOk(s,i,s.turn))o.push(i);if(s.n===1&&s.turn===1)o.push('swap');return o},
+  endTurn(s){const p=s.turn;s.ph='peg';s.turn=1-p;s.msg='';if(!this.moves(s).filter(x=>x!=='swap').length){s.over={w:-1};s.msg='置ける場所がなくなりました'}return 2},
+  play(s,m){const N=s.N,p=s.turn;
+    if(m==='swap'){if(s.n!==1||s.ph!=='peg')return 0;const i=s.b.indexOf(0),r=i/N|0,c=i%N;s.b[i]=-1;s.L=[];s.b[c*N+r]=1;s.last=c*N+r;s.n++;s.turn=0;s.msg='{1}がスワップしました';return 2}
+    if(m==='end'){if(s.ph!=='link')return 0;return this.endTurn(s)}
+    if(Array.isArray(m)){if(s.ph!=='link')return 0;const[k,a,b]=m;
+      if(k==='l'){if(!twCand(s,p).some(([x,y])=>x===a&&y===b))return 0;s.L.push([a,b,p]);s.msg='';if(twWin(s,p)){s.over={w:p};return 2}return 2}
+      if(k==='r'){const j=s.L.findIndex(([x,y,q])=>q===p&&((x===a&&y===b)||(x===b&&y===a)));if(j<0)return 0;s.L.splice(j,1);s.msg='橋を外しました';return 2}return 0}
+    if(s.ph!=='peg'||!twOk(s,m,p))return 0;s.b[m]=p;s.last=m;s.n++;s.msg='';s.ph='link';
+    if(!twCand(s,p).length)return this.endTurn(s);s.msg='かける橋を選んでください（かけなくてもかまいません）';return 2},
+  tap(s,ev){const a=ev.target.closest('[data-a]');if(a&&s.ph==='link'){const[k,x]=a.dataset.a.split(':'),[u,v]=x.split(',').map(Number);return this.play(s,[k,u,v])}
+    const i=idx(ev);if(i<0)return 0;if(s.ph==='link'){s.msg='点線の橋をタップするか「手番を終える」を押してください';return 1}
+    if(!twOk(s,i,s.turn)){if(s.b[i]===-1){s.msg='そこには置けません';return 1}return 0}return this.play(s,i)},
+  acts(s){if(s.ph==='link'){const c=twCand(s,s.turn).length;return(c>1?[{k:'all',label:'全部かける'}]:[]).concat([{k:'end',label:'手番を終える',pri:1}])}return s.n===1&&s.turn===1?[{k:'swap',label:'スワップ'}]:[]},
+  act(s,k){if(k==='all'){if(s.ph!=='link')return 0;const p=s.turn;let n=0;for(;;){const c=twCand(s,p);if(!c.length)break;s.L.push([c[0][0],c[0][1],p]);n++;if(twWin(s,p)){s.over={w:p};return 2}}s.msg=`橋を${n}本かけました`;return n?2:0}return this.play(s,k)},
+  view(s,fr){const N=s.N,P=i=>[i%N+.5,(i/N|0)+.5],col=p=>p?'#e8eefc':C2[0],me=s.turn,lk=s.ph==='link'&&!s.over;let o=`<rect width="${N}" height="${N}" rx=".4" fill="${XBG}"/>`;
     o+=`<g stroke-width=".12" stroke-linecap="round"><path d="M1.5 1H${N-1.5}M1.5 ${N-1}H${N-1.5}" stroke="${C2[0]}"/><path d="M1 1.5V${N-1.5}M${N-1} 1.5V${N-1.5}" stroke="#e8eefc"/></g>`;
-    for(const[a,b,p]of s.L){const[x1,y1]=P(a),[x2,y2]=P(b);o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(p)}" stroke-width=".16" stroke-linecap="round"/>`}
+    for(const[a,b,p]of s.L){const[x1,y1]=P(a),[x2,y2]=P(b),rm=lk&&p===me;o+=`<g${rm?` data-a="r:${a},${b}"`:''}>${rm?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width=".7"/>`:''}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(p)}" stroke-width=".16" stroke-linecap="round"/></g>`}
+    if(lk)for(const[a,b]of twCand(s,me)){const[x1,y1]=P(a),[x2,y2]=P(b);o+=`<g data-a="l:${a},${b}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width=".8"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(me)}" stroke-width=".13" stroke-dasharray=".2 .16" opacity=".8"/></g>`}
     for(let i=0;i<N*N;i++){const[x,y]=P(i),r=i/N|0,c=i%N;if((r===0||r===N-1)&&(c===0||c===N-1))continue;const v=s.b[i];
-      o+=v<0?`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/><circle cx="${x}" cy="${y}" r=".1" fill="rgba(207,227,255,.45)" pointer-events="none"/>`:`<circle data-i="${i}" cx="${x}" cy="${y}" r=".34" fill="${col(v)}" stroke="#0a1230" stroke-width=".06"${fr&&i===s.last?' class="pop"':''}/>`}
+      o+=v<0?`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="transparent"/><circle cx="${x}" cy="${y}" r=".1" fill="rgba(207,227,255,.45)" pointer-events="none"/>`:`<circle${lk?' pointer-events="none"':` data-i="${i}"`} cx="${x}" cy="${y}" r=".34" fill="${col(v)}" stroke="#0a1230" stroke-width=".06"${fr&&i===s.last?' class="pop"':''}/>`}
     if(s.last!=null){const[x,y]=P(s.last);o+=`<circle cx="${x}" cy="${y}" r=".12" fill="#3b9eff" pointer-events="none"/>`}
     return xsvg(`0 0 ${N} ${N}`,o)}};
 EXT_ORDER.push('renju','hex','twixt');
@@ -1278,7 +1305,7 @@ GM.qttt={name:'量子三目並べ',sub:'重ね合わせのまるばつ',ar:1,sid
     if(s.cl.filter(x=>!x).length<=1){s.over={w:-1};s.msg='確定していないマスが残り1つ以下になりました'}return 2},
   tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.ph==='col')return this.play(s,i);if(s.cl[i])return 0;
     if(s.pick==null){s.pick=i;return 1}if(s.pick===i){s.pick=null;return 1}return this.play(s,[s.pick,i])},
-  view(s,fr){const sym=(p,n,x,y,sz,col)=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${col||C2[p]}">${p?'○':'×'}<tspan font-size="${sz*.55}" dy="${sz*.25}">${n}</tspan></text>`;
+  view(s,fr){const sym=(p,n,x,y,sz,col)=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" dy=".35em" fill="${col||C2[p]}">${p?'○':'×'}<tspan font-size="${sz*.55}" dy="${sz*.25}">${n}</tspan></text>`;
     const cand=s.ph==='col'?(k=>k?[k.a,k.b]:[])(s.q.find(z=>z.n===s.cm)):[];let o=`<rect width="3" height="3" rx=".12" fill="#3b9eff"/>`;
     for(let i=0;i<9;i++){const x=i%3,y=i/3|0,c=s.cl[i],hl=s.pick===i||cand.includes(i);o+=`<rect data-i="${i}" x="${x+.03}" y="${y+.03}" width=".94" height=".94" rx=".08" fill="${hl?'#1d3a8a':s.win&&s.win.includes(i)?'#24408f':'#0f1b4a'}"${hl?' stroke="#ffd24a" stroke-width=".04"':''}/>`;
       if(c)o+=`<g${fr&&s.last===i?' class="pop"':''}>${sym(c.p,c.n,x+.47,y+.5,.62)}</g>`;
@@ -1311,7 +1338,7 @@ GM.amazons={name:'アマゾンズ',sub:'動いて矢を放ち、閉じこめる'
     for(let i=0;i<100;i++){const[x,y]=P(i),r=i/10|0,c=i%10;o+=`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;
       if(s.last&&s.last.slice(0,2).includes(i))o+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="rgba(59,158,255,.28)" pointer-events="none"/>`;
       const v=b[i];if(v===2)o+=`<g pointer-events="none"${fr&&s.last&&s.last[2]===i?' class="pop"':''}><rect x="${x-.36}" y="${y-.36}" width=".72" height=".72" rx=".12" fill="#ff4d6d" opacity=".85"/><path d="M${x-.2} ${y-.2}l.4 .4m0-.4l-.4 .4" stroke="#0a1230" stroke-width=".09"/></g>`;
-      else if(v>=0)o+=`<g data-at="${i}" pointer-events="none"><text x="${x}" y="${y+.04}" class="gl" font-size=".8" text-anchor="middle" dominant-baseline="central" fill="${v?'#070b1c':'#f4f8ff'}" stroke="${v?'#3b9eff':'#000'}" stroke-width=".03">♛</text></g>`;
+      else if(v>=0)o+=`<g data-at="${i}" pointer-events="none"><text x="${x}" y="${y+.04}" class="gl" font-size=".8" text-anchor="middle" dy=".35em" fill="${v?'#070b1c':'#f4f8ff'}" stroke="${v?'#3b9eff':'#000'}" stroke-width=".03">♛</text></g>`;
       if(i===s.sel||(s.pend&&i===s.pend.t))o+=xsel(x,y,.44);if(tg.includes(i))o+=s.pend?`<circle class="hn" cx="${x}" cy="${y}" r=".14" style="fill:#ff4d6d"/>`:xhint(x,y,.14)}
     return xsvg('0 0 10 10',o)}};
 /* ---------- ラインズオブアクション ---------- */
@@ -1343,6 +1370,13 @@ const SK_C=(()=>{const mk=(a,b)=>{const L=[];for(let k=0;k<6;k++)L.push([a,k]);f
 /* 円周上を進んで取る手：ループを1回以上通ること */
 function skCaps(b,i,p){const out=new Set();for(const C of SK_C){const L=C.length;for(let st=0;st<L;st++){if(C[st]!==i)continue;for(const d of[1,-1]){let k=st,loops=0;
   for(let n=0;n<L;n++){const nk=(k+d+L)%L;if(d>0?nk%6===0:k%6===0)loops++;k=nk;const j=C[k];if(j===i)continue;const v=b[j];if(v===-1)continue;if(v!==p&&loops>0)out.add(j);break}}}}return[...out]}
+/* 取る手の経路（ループの円弧を含む点列 [x,y]） */
+function skPath(b,i,t,p){const XY=j=>[j%6,j/6|0];for(const C of SK_C){const L=C.length;for(let st=0;st<L;st++){if(C[st]!==i)continue;for(const d of[1,-1]){let k=st,loops=0;const pts=[XY(i)];
+  for(let n=0;n<L;n++){const nk=(k+d+L)%L,lp=d>0?nk%6===0:k%6===0;if(lp){loops++;const A=XY(C[k]),B=XY(C[nk]),R=C===SK_C[0]?1:2;
+      const cn=[[0,0],[5,0],[5,5],[0,5]].find(([x,y])=>Math.abs(A[0]-x)+Math.abs(A[1]-y)===R&&Math.abs(B[0]-x)+Math.abs(B[1]-y)===R&&(A[0]===x||A[1]===y)&&(B[0]===x||B[1]===y));
+      let a0=Math.atan2(A[1]-cn[1],A[0]-cn[0]),a1=Math.atan2(B[1]-cn[1],B[0]-cn[0]),da=a1-a0;while(da<=-Math.PI)da+=2*Math.PI;while(da>Math.PI)da-=2*Math.PI;da-=Math.sign(da)*2*Math.PI;
+      for(let q=1;q<=14;q++){const a=a0+da*q/14;pts.push([+(cn[0]+R*Math.cos(a)).toFixed(3),+(cn[1]+R*Math.sin(a)).toFixed(3)])}}
+    else pts.push(XY(C[nk]));k=nk;const j=C[k];if(j===i)continue;const v=b[j];if(v===-1)continue;if(v!==p&&loops>0&&j===t)return pts;break}}}}return null}
 function skMoves(b,p){const o=[];b.forEach((v,i)=>{if(v!==p)return;const r=i/6|0,c=i%6;for(const[dr,dc]of D8){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<6&&cc>=0&&cc<6&&b[rr*6+cc]===-1)o.push([i,rr*6+cc])}for(const j of skCaps(b,i,p))o.push([i,j,1])});return o}
 GM.surakarta={name:'スラカルタ',sub:'円を回りこんで取る',ar:1,sided:2,side:['赤','青'],unit:'個',resign:1,
   tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
@@ -1350,18 +1384,23 @@ GM.surakarta={name:'スラカルタ',sub:'円を回りこんで取る',ar:1,side
   score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length),
   init(){const b=Array(36).fill(-1);for(let k=0;k<12;k++){b[k]=1;b[24+k]=0}const s={b,turn:0,sel:null,quiet:0};repInc(s,hkey(b,0));return s},
   moves(s){return skMoves(s.b,s.turn)},
-  play(s,m){const p=s.turn,q=1-p,[f,t]=m;const ok=skMoves(s.b,p).find(x=>x[0]===f&&x[1]===t);if(!ok)return 0;const cap=s.b[t]===q;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg=cap?`{${p}}が取りました`:'';s.quiet=cap?0:(s.quiet||0)+1;
+  play(s,m){const p=s.turn,q=1-p,[f,t]=m;const ok=skMoves(s.b,p).find(x=>x[0]===f&&x[1]===t);if(!ok)return 0;const cap=s.b[t]===q;s.path=m[2]||cap?skPath(s.b,f,t,p):null;s.b[t]=p;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg=cap?`{${p}}が取りました`:'';s.quiet=cap?0:(s.quiet||0)+1;
     const n=this.score(s);if(!n[q]){s.over={w:p};return 2}s.turn=q;
     const r=repInc(s,hkey(s.b,q)),end=r>=3?'同じ局面が3回現れました':s.quiet>=100?'双方50手ずつ取りがありませんでした':!skMoves(s.b,q).length?`{${q}}は動けません`:'';
     if(end){s.over={w:n[0]>n[1]?0:n[1]>n[0]?1:-1};s.msg=end+'（駒の多い方の勝ち）'}return 2},
   tap(s,ev){const i=idx(ev);if(i<0)return 0;if(s.sel!=null){const m=skMoves(s.b,s.turn).find(m=>m[0]===s.sel&&m[1]===i);if(m)return this.play(s,m)}
     if(s.b[i]===s.turn){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null){s.sel=null;return 1}return 0},
-  anim(s,bd,flip){svgAnim(bd,s,i=>{const v=flip?35-i:i;return[v%6,v/6|0]})},
+  anim(s,bd,flip){if(s.path&&s.path.length>2&&s.mv){const el=bd.querySelector(`[data-at="${s.mv[0][1]}"]`);if(!el||!el.animate)return;const F=([x,y])=>flip?[5-x,5-y]:[x,y],E=F(s.path[s.path.length-1]);
+      let len=0;for(let k=1;k<s.path.length;k++)len+=Math.hypot(s.path[k][0]-s.path[k-1][0],s.path[k][1]-s.path[k-1][1]);let acc=0;
+      const kf=s.path.map((pt,k)=>{if(k)acc+=Math.hypot(pt[0]-s.path[k-1][0],pt[1]-s.path[k-1][1]);const[x,y]=F(pt);return{translate:`${(x-E[0]).toFixed(3)}px ${(y-E[1]).toFixed(3)}px`,offset:+(acc/len).toFixed(4)}});kf[kf.length-1].offset=1;
+      el.animate(kf,{duration:Math.min(1800,240+len*110),easing:'ease-in-out'});const cap=bd.querySelector('.skcap');if(cap&&cap.animate)cap.animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}],{duration:Math.min(1800,240+len*110)});return}
+    svgAnim(bd,s,i=>{const v=flip?35-i:i;return[v%6,v/6|0]})},
   view(s,fr,flip){const V=i=>flip?35-i:i,P=i=>[V(i)%6,V(i)/6|0];let o=`<rect x="-2.6" y="-2.6" width="10.2" height="10.2" rx=".6" fill="${XBG}"/>`;
     const arc=(R,col)=>[[0,0,-1,-1],[5,0,1,-1],[5,5,1,1],[0,5,-1,1]].map(([cx,cy,sx,sy])=>`<path d="M${cx} ${cy-sy*R}A${R} ${R} 0 1 ${sx*sy>0?1:0} ${cx-sx*R} ${cy}" fill="none" stroke="${col}" stroke-width=".09"/>`).join('');
     o+=arc(1,'#3b9eff')+arc(2,'#ffd24a');
     for(let k=0;k<6;k++){const col=k===1||k===4?'#3b9eff':k===2||k===3?'#ffd24a':XLN;o+=`<path d="M0 ${k}H5M${k} 0V5" stroke="${col}" stroke-width="${k%5?.09:.05}"/>`}
     const tg=s.sel!=null?skMoves(s.b,s.turn).filter(m=>m[0]===s.sel):[];
+    if(fr&&s.path&&s.last){const[x,y]=P(s.last[1]);o+=`<g class="skcap" opacity="0" pointer-events="none">${xdisc(x,y,.36,C2[s.turn])}</g>`}
     for(let i=0;i<36;i++){const[x,y]=P(i),v=s.b[i];o+=xhit(x,y,.48,i);if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.36,C2[v])}</g>`;
       if(s.last&&s.last[1]===i)o+=xlast(x,y,.08);if(i===s.sel)o+=xsel(x,y,.44);const t=tg.find(m=>m[1]===i);if(t)o+=v>=0?xring(x,y,.44):xhint(x,y,.13)}
     return xsvg('-2.6 -2.6 10.2 10.2',o)}};
@@ -1369,8 +1408,8 @@ GM.surakarta={name:'スラカルタ',sub:'円を回りこんで取る',ar:1,side
 const slSlide=(b,i,dr,dc)=>{let r=i/5|0,c=i%5,n=0;for(;;){const rr=r+dr,cc=c+dc;if(rr<0||rr>4||cc<0||cc>4||b[rr*5+cc]>=0)break;r=rr;c=cc;n++}return n?r*5+c:-1};
 const slMoves=(b,p)=>{const o=[];b.forEach((v,i)=>{if(v>=0&&v>>1===p)for(const[dr,dc]of D4){const t=slSlide(b,i,dr,dc);if(t>=0)o.push([i,t])}});return o};
 GM.slipe={name:'スライプ',sub:'すべる駒で中央をねらう',ar:1,sided:2,side:['赤','青'],resign:1,
-  tok:g=>`<span class="tk" style="background:${C2[g]}"></span>`,
-  rules:['5×5の盤で、各自5個の駒（うち中央の1個が王様の「メインの駒」）を手前の列に並べて始めます。赤が先手。','手番では自分の駒1つを縦か横の一方向に動かします。駒は壁（盤の端か他の駒）にぶつかるまで止まらずにすべります。途中で止めることはできません。','自分のメインの駒を盤の中央のマスに止めた人の勝ち（メイン以外の駒も中央に止まることはできます）。','動かせる駒がない人の負け。このアプリでは、同じ局面が3回現れたら引き分けにします。'],
+  tok:g=>`<span class="tk" style="background:${C2[g]};border-radius:5px"></span>`,
+  rules:['5×5の盤で、各自5個の四角い駒（うち中央の1個が金のふちと王冠のついた「メインの駒」）を手前の列に並べて始めます。赤が先手。','手番では自分の駒1つを縦か横の一方向に動かします。駒は壁（盤の端か他の駒）にぶつかるまで止まらずにすべります。途中で止めることはできません。','自分のメインの駒を盤の中央のマスに止めた人の勝ち（メイン以外の駒も中央に止まることはできます）。','動かせる駒がない人の負け。このアプリでは、同じ局面が3回現れたら引き分けにします。'],
   init(){const b=Array(25).fill(-1);for(let c=0;c<5;c++){b[20+c]=c===2?1:0;b[c]=c===2?3:2}const s={b,turn:0,sel:null};repInc(s,hkey(b,0));return s},
   moves(s){return slMoves(s.b,s.turn)},
   play(s,[f,t]){const p=s.turn;if(!slMoves(s.b,p).some(m=>m[0]===f&&m[1]===t))return 0;const v=s.b[f];s.b[t]=v;s.b[f]=-1;s.last=[f,t];s.mv=[[f,t]];s.sel=null;s.msg='';
@@ -1382,7 +1421,7 @@ GM.slipe={name:'スライプ',sub:'すべる駒で中央をねらう',ar:1,sided
   view(s,fr,flip){const V=i=>flip?24-i:i,P=i=>[V(i)%5+.5,(V(i)/5|0)+.5],tg=s.sel!=null?slMoves(s.b,s.turn).filter(m=>m[0]===s.sel).map(m=>m[1]):[];let o=`<rect width="5" height="5" rx=".25" fill="#0a1230"/>`;
     for(let i=0;i<25;i++){const[x,y]=P(i);o+=`<rect data-i="${i}" x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="${i===12?'#24408f':'#14245e'}" stroke="${i===12?'#ffd24a':'none'}" stroke-width=".04"/>`;
       if(s.last&&s.last.includes(i))o+=`<rect x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
-    for(let i=0;i<25;i++){const[x,y]=P(i),v=s.b[i];if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${v&1?`<rect x="${x-.36}" y="${y-.36}" width=".72" height=".72" rx=".16" fill="${C2[v>>1]}" stroke="#ffd24a" stroke-width=".07"/><path d="M${x-.18} ${y+.1}l.06-.24.12.12.12-.12.06.24z" fill="#ffd24a"/>`:xdisc(x,y,.33,C2[v>>1])}</g>`;
+    for(let i=0;i<25;i++){const[x,y]=P(i),v=s.b[i];if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${`<rect x="${x-.35}" y="${y-.35}" width=".7" height=".7" rx=".13" fill="${C2[v>>1]}" stroke="${v&1?'#ffd24a':'rgba(255,255,255,.4)'}" stroke-width="${v&1?.07:.035}"/>`+(v&1?`<path d="M${x-.2} ${y+.12}l.06-.28.14.14.14-.14.06.28z" fill="#ffd24a"/>`:'')}</g>`;
       if(i===s.sel)o+=xsel(x,y,.44);if(tg.includes(i))o+=xhint(x,y,.13)}
     return xsvg('0 0 5 5',o)}};
 /* ---------- ノッカノッカ ---------- */
@@ -1405,7 +1444,7 @@ GM.nocca={name:'ノッカノッカ',sub:'乗っかって進む立体将棋',ar:5
   view(s,fr,flip){const N=NC_W*NC_H,V=i=>flip?N-1-i:i,P=i=>[V(i)%NC_W+.5,(V(i)/NC_W|0)+1.3],M=s.sel!=null?ncMoves(s,s.turn).filter(m=>m[0]===s.sel):[];
     const goalOn=M.some(m=>m[1]==='g'),me=s.turn;let o=`<rect x="0" y=".8" width="5" height="6" rx=".2" fill="#0a1230"/>`;
     const gy=(pl)=>((pl===0)!==!!flip)?0:6.85;
-    for(const pl of[0,1]){const y=gy(pl);o+=`<rect${pl===me&&goalOn?' data-a="goal"':''} x=".05" y="${y}" width="4.9" height=".7" rx=".2" fill="${pl===me&&goalOn?'rgba(59,158,255,.55)':'rgba(59,158,255,.12)'}" stroke="rgba(59,158,255,.5)" stroke-width=".03"/><text x="2.5" y="${y+.36}" font-size=".3" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="#cfe3ff">${pl?'黒':'白'}のゴール</text>`}
+    for(const pl of[0,1]){const y=gy(pl);o+=`<rect${pl===me&&goalOn?' data-a="goal"':''} x=".05" y="${y}" width="4.9" height=".7" rx=".2" fill="${pl===me&&goalOn?'rgba(59,158,255,.55)':'rgba(59,158,255,.12)'}" stroke="rgba(59,158,255,.5)" stroke-width=".03"/><text x="2.5" y="${y+.36}" font-size=".3" font-weight="800" text-anchor="middle" dy=".35em" fill="#cfe3ff">${pl?'黒':'白'}のゴール</text>`}
     for(let i=0;i<N;i++){const[x,y]=P(i),r=i/NC_W|0,c=i%NC_W;o+=`<rect data-i="${i}" x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="${(r+c)%2?'#192a66':'#22377f'}"/>`;
       if(s.last&&s.last.includes(i))o+=`<rect x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
     for(let i=0;i<N;i++){const[x,y]=P(i),st=s.b[i];if(st.length){let g='';st.forEach((p,k)=>{g+=`<ellipse cx="${x}" cy="${y+.16-k*.17}" rx=".37" ry=".3" fill="url(#g${p?0:1})" stroke="${p?'rgba(59,158,255,.8)':'#8aa4d8'}" stroke-width=".03"/>`});
@@ -1416,7 +1455,7 @@ EXT_ORDER.push('amazons','loa','surakarta','slipe','nocca');
 PVX.amazons=()=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;o+=[[0,1,'#f4f8ff'],[2,4,'#070b1c'],[3,2,'#f4f8ff']].map(([r,c,f])=>`<text x="${c*20+10}" y="${r*20+16}" font-size="17" text-anchor="middle" fill="${f}" stroke="#3b9eff" stroke-width=".6">♛</text>`).join('');for(const[r,c]of[[1,2],[1,3],[2,1],[0,4]])o+=`<rect x="${c*20+4}" y="${r*20+4}" width="12" height="12" rx="2" fill="#ff4d6d" opacity=".85"/>`;return o};
 PVX.loa=()=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<rect x="${c*20}" y="${r*20}" width="20" height="20" fill="${(r+c)%2?'#192a66':'#2f4796'}"/>`;for(const[r,c,f]of[[0,1,'pvB'],[0,2,'pvB'],[1,3,'pvB'],[2,0,'pvW'],[3,1,'pvW'],[1,5,'pvW'],[2,2,'pvB']])o+=pvDisc(c*20+10,r*20+10,7.4,f);return o};
 PVX.surakarta=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g fill="none" stroke-width="1.6"><circle cx="30" cy="16" r="10" stroke="#3b9eff"/><circle cx="30" cy="16" r="20" stroke="#ffd24a"/><circle cx="90" cy="16" r="10" stroke="#3b9eff"/><circle cx="90" cy="16" r="20" stroke="#ffd24a"/></g><rect x="30" y="16" width="60" height="70" fill="#0f1b4a"/>';for(let k=0;k<6;k++)o+=`<path d="M30 ${16+k*12}H90M${30+k*12} 16V86" stroke="${k===1||k===4?'#3b9eff':k===2||k===3?'#ffd24a':'rgba(59,158,255,.5)'}" stroke-width="1.2"/>`;for(let k=0;k<6;k++){o+=`<circle cx="${30+k*12}" cy="16" r="4.4" fill="${C2[1]}"/><circle cx="${30+k*12}" cy="28" r="4.4" fill="${C2[1]}"/>`}return o+`<circle cx="54" cy="64" r="4.4" fill="${C2[0]}"/><circle cx="78" cy="52" r="4.4" fill="${C2[0]}"/>`};
-PVX.slipe=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<5;r++)for(let c=0;c<5;c++)o+=`<rect x="${32+c*11.6}" y="${11+r*11.6}" width="10.6" height="10.6" rx="1.4" fill="${r===2&&c===2?'#24408f':'#14245e'}"/>`;for(const[r,c,p,m]of[[0,0,1],[0,2,1,1],[1,4,1],[4,1,0],[3,2,0,1],[4,4,0],[2,0,0]])o+=m?`<rect x="${32+c*11.6+1.4}" y="${11+r*11.6+1.4}" width="7.8" height="7.8" rx="1.6" fill="${C2[p]}" stroke="#ffd24a"/>`:`<circle cx="${37.3+c*11.6}" cy="${16.3+r*11.6}" r="3.8" fill="${C2[p]}"/>`;return o};
+PVX.slipe=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<5;r++)for(let c=0;c<5;c++)o+=`<rect x="${32+c*11.6}" y="${11+r*11.6}" width="10.6" height="10.6" rx="1.4" fill="${r===2&&c===2?'#24408f':'#14245e'}"/>`;for(const[r,c,p,m]of[[0,0,1],[0,2,1,1],[1,4,1],[4,1,0],[3,2,0,1],[4,4,0],[2,0,0]])o+=`<rect x="${32+c*11.6+1.4}" y="${11+r*11.6+1.4}" width="7.8" height="7.8" rx="1.6" fill="${C2[p]}" stroke="${m?'#ffd24a':'none'}"/>`;return o};
 PVX.nocca=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let r=0;r<4;r++)for(let c=0;c<5;c++)o+=`<rect x="${30+c*12}" y="${16+r*12}" width="11" height="11" fill="${(r+c)%2?'#192a66':'#22377f'}"/>`;
   for(const[r,c,st]of[[0,1,'b'],[1,2,'bw'],[2,3,'wbw'],[3,0,'w'],[3,4,'w']])[...st].forEach((v,k)=>o+=`<ellipse cx="${35.5+c*12}" cy="${23-k*2.4+r*12}" rx="4.6" ry="3.6" fill="url(#${v==='b'?'pvB':'pvW'})"/>`);return o+'<rect x="30" y="4" width="60" height="9" rx="3" fill="rgba(59,158,255,.25)"/>'};
 /* ---------- ナイン・メンズ・モリス ---------- */
@@ -1429,9 +1468,11 @@ function nmMoves(s){const p=s.turn,b=s.b,o=[];
   if(s.ph==='remove'){const opp=b.map((v,i)=>v===1-p?i:-1).filter(i=>i>=0),free=opp.filter(i=>!nmIn(b,i));return(free.length?free:opp).map(i=>['x',i])}
   if(s.hand[p]>0)return b.map((v,i)=>v<0?['p',i]:null).filter(Boolean);
   const n=b.filter(v=>v===p).length;b.forEach((v,i)=>{if(v!==p)return;const T=n===3?b.map((w,j)=>w<0?j:-1).filter(j=>j>=0):NM_A[i].filter(j=>b[j]<0);for(const t of T)o.push(['m',i,t])});return o}
-GM.morris={name:'ナイン・メンズ・モリス',sub:'3つ並べて相手の駒を取る',ar:1,side:['白','黒'],unit:'個',resign:1,
-  tok:g=>`<span class="tk ${g?'bk':'wh'}"></span>`,
-  rules:['白が先手。各自9個の駒を持ち、まず交互に1個ずつ空いている点に置きます。','9個とも置き終わったら、駒を線にそってとなりの空いている点へ1つずつ動かします。','線上に自分の駒を3つ並べる（ミル）と、相手の駒を1つ取れます。ただし、相手のミルの中の駒は、ミルに入っていない駒が残っているうちは取れません。','駒が3個になった人は、どの空いている点へも飛んで移動できます。','駒が2個になった人、または動かせる駒がなくなった人の負け。','このアプリでは、駒を動かす段階で同じ局面が3回現れたら引き分けにします。'],
+const nmDef=x=>`<defs>${[[x+'nmG','#f2fff6','#7af0b0','#14a35c','#04401f','#2a9d63'],[x+'nmP','#fbf0ff','#d29bff','#7a2fc4','#2b0a52','#8c4fd6']].map(([id,a,b,c,d,e])=>`<radialGradient id="${id}" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="${a}"/><stop offset=".18" stop-color="${b}"/><stop offset=".55" stop-color="${c}"/><stop offset=".86" stop-color="${d}"/><stop offset="1" stop-color="${e}"/></radialGradient>`).join('')}<linearGradient id="${x}nmS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
+const nmStone=(x,y,r,p,px)=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${px||''}nm${p?'P':'G'})" stroke="${p?'#3a0f6b':'#06361c'}" stroke-width="${(r*.06).toFixed(3)}"/><ellipse cx="${(x-r*.12).toFixed(3)}" cy="${(y-r*.45).toFixed(3)}" rx="${(r*.55).toFixed(3)}" ry="${(r*.3).toFixed(3)}" fill="url(#${px||''}nmS)"/><circle cx="${x}" cy="${y}" r="${(r*.62).toFixed(3)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="${(r*.05).toFixed(3)}"/></g>`;
+GM.morris={name:'ナイン・メンズ・モリス',sub:'3つ並べて相手の駒を取る',ar:7.4/9.4,side:['緑','紫'],unit:'個',resign:1,
+  tok:g=>`<span class="tk" style="background:radial-gradient(circle at 34% 30%,${g?'#fbf0ff,#d29bff 18%,#7a2fc4 55%,#2b0a52 86%':'#f2fff6,#7af0b0 18%,#14a35c 55%,#04401f 86%'})"></span>`,
+  rules:['緑が先手。各自9個の駒を持ち、まず交互に1個ずつ空いている点に置きます。','9個とも置き終わったら、駒を線にそってとなりの空いている点へ1つずつ動かします。','線上に自分の駒を3つ並べる（ミル）と、相手の駒を1つ取れます。ただし、相手のミルの中の駒は、ミルに入っていない駒が残っているうちは取れません。','駒が3個になった人は、どの空いている点へも飛んで移動できます。','駒が2個になった人、または動かせる駒がなくなった人の負け。','このアプリでは、駒を動かす段階で同じ局面が3回現れたら引き分けにします。'],
   score:s=>[0,1].map(p=>s.b.filter(v=>v===p).length+s.hand[p]),
   init:()=>({b:Array(24).fill(-1),hand:[9,9],turn:0,ph:'play',sel:null}),
   moves(s){return nmMoves(s)},
@@ -1450,11 +1491,11 @@ GM.morris={name:'ナイン・メンズ・モリス',sub:'3つ並べて相手の�
   view(s,fr){const M=s.over?[]:nmMoves(s),P=i=>[NM_P[i][1],NM_P[i][0]];let o=`<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".4" fill="${XBG}"/>`;
     o+=xlines(NM_P.map((_,i)=>P(i)),NM_E,.07);
     for(let i=0;i<24;i++){const[x,y]=P(i),v=s.b[i];o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".12" fill="#3b9eff" pointer-events="none"/>`;
-      if(v>=0)o+=`<g data-at="${i}" pointer-events="none"${fr&&s.last&&s.last.length===1&&s.last[0]===i?' class="pop"':''}>${xstone(x,y,.36,v?0:1)}</g>`;
+      if(v>=0)o+=`<g data-at="${i}" pointer-events="none"${fr&&s.last&&s.last.length===1&&s.last[0]===i?' class="pop"':''}>${nmStone(x,y,.38,v)}</g>`;
       if(s.ph==='remove'&&M.some(m=>m[1]===i))o+=xring(x,y,.42);if(i===s.sel)o+=xsel(x,y,.42);if(s.sel!=null&&M.some(m=>m[1]===s.sel&&m[2]===i))o+=xhint(x,y,.13);
       if(s.last&&s.last[s.last.length-1]===i&&v>=0)o+=xlast(x,y,.08)}
-    const hand=(p,y)=>{let h='';for(let k=0;k<s.hand[p];k++)h+=xstone(.3+k*.42,y,.17,p?0:1);return h};
-    return xsvg('-.7 -1.25 7.4 8.5',o+hand(1,-.98)+hand(0,6.98))}};
+    const hand=(p,y)=>{let h='';for(let k=0;k<s.hand[p];k++)h+=nmStone(-.12+k*.78,y,.33,p);return h};
+    return xsvg('-.7 -1.7 7.4 9.4',nmDef('')+o+hand(1,-1.2)+hand(0,7.2))}};
 /* ---------- 十六むさし ---------- */
 const MS16=(()=>{const L=[];for(let r=0;r<5;r++)L.push([0,1,2,3,4].map(c=>[r,c]));for(const c of[0,1,3,4])L.push([0,1,2,3,4].map(r=>[r,c]));L.push([-2,-1,0,1,2,3,4].map(r=>[r,2]));
   L.push([0,1,2,3,4].map(k=>[k,k]),[0,1,2,3,4].map(k=>[k,4-k]));L.push([[2,0],[1,1],[0,2],[-1,3],[-2,4]],[[2,4],[1,3],[0,2],[-1,1],[-2,0]],[[2,0],[3,1],[4,2]],[[4,2],[3,3],[2,4]],[[-1,1],[-1,2],[-1,3]],[0,1,2,3,4].map(c=>[-2,c]));
@@ -1479,7 +1520,7 @@ GM.musashi={name:'十六むさし',sub:'親1つと子16の追いかけっこ',ar
   view(s,fr,flip){const P=i=>{const[r,c]=MS16.pts[i];return flip?[4-c,2-r+2]:[c,r]};const tg=s.sel!=null?msMoves(s).filter(m=>m[0]===s.sel).map(m=>m[1]):[];
     let o=`<rect x="-.7" y="${flip?-.7:-2.7}" width="6.4" height="8.4" rx=".4" fill="${XBG}"/>`+xlines(MS16.pts.map((_,i)=>P(i)),MS16.E,.06);
     s.b.forEach((v,i)=>{const[x,y]=P(i);o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".09" fill="#3b9eff" pointer-events="none"/>`;
-      if(v===0)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".4" fill="#ffd24a" stroke="#ff4d6d" stroke-width=".09"/><text x="${x}" y="${y+.02}" font-size=".38" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#5a2a00">親</text></g>`;
+      if(v===0)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".4" fill="#ffd24a" stroke="#ff4d6d" stroke-width=".09"/><text x="${x}" y="${y+.02}" font-size=".38" font-weight="900" text-anchor="middle" dy=".35em" fill="#5a2a00">親</text></g>`;
       else if(v===1)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.27,'#3b9eff')}</g>`;
       if(i===s.sel)o+=xsel(x,y,.44);if(tg.includes(i))o+=xhint(x,y,.12);if(s.last&&s.last[1]===i)o+=xlast(x,y,.07)});
     return xsvg(flip?'-.7 -.7 6.4 8.4':'-.7 -2.7 6.4 8.4',o)}};
@@ -1503,8 +1544,8 @@ GM.hare={name:'ウサギと猟犬',sub:'3匹の猟犬でウサギを追いつめ
   anim(s,bd){svgAnim(bd,s,i=>HH.pts[i])},
   view(s,fr){const P=i=>HH.pts[i],M=s.over?[]:hhMoves(s),sel=s.turn===1&&!s.over?s.hare:s.sel;let o=`<rect x="-.8" y="-.8" width="5.6" height="3.6" rx=".4" fill="${XBG}"/>`+xlines(HH.pts,HH.E,.06);
     for(let i=0;i<11;i++){const[x,y]=P(i);o+=xhit(x,y,.42,i)+`<circle cx="${x}" cy="${y}" r=".09" fill="#3b9eff" pointer-events="none"/>`;
-      if(s.h.includes(i))o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#c0732a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#fff">犬</text></g>`;
-      if(s.hare===i)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#f4f8ff" stroke="#ff4d8d" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#ff4d8d">兎</text></g>`;
+      if(s.h.includes(i))o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#c0732a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dy=".35em" fill="#fff">犬</text></g>`;
+      if(s.hare===i)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".33" fill="#f4f8ff" stroke="#ff4d8d" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".3" font-weight="900" text-anchor="middle" dy=".35em" fill="#ff4d8d">兎</text></g>`;
       if(i===sel)o+=xsel(x,y,.4);if(sel!=null&&M.some(m=>m[0]===sel&&m[1]===i))o+=xhint(x,y,.11)}
     return xsvg('-.8 -.8 5.6 3.6',o)}};
 /* ---------- フォックスアンドヘンズ ---------- */
@@ -1536,7 +1577,7 @@ GM.foxhens={name:'フォックスアンドヘンズ',sub:'めんどりは小屋�
     o+=`<rect x="${Math.min(...xs)-.4}" y="${Math.min(...ys)-.4}" width="${Math.max(...xs)-Math.min(...xs)+.8}" height="${Math.max(...ys)-Math.min(...ys)+.8}" rx=".3" fill="rgba(255,143,58,.16)" stroke="rgba(255,143,58,.6)" stroke-width=".04"/>`;
     o+=xlines(FH.pts.map((_,i)=>P(i)),FH.E,.06);
     s.b.forEach((v,i)=>{const[x,y]=P(i);o+=xhit(x,y,.45,i)+`<circle cx="${x}" cy="${y}" r=".08" fill="#3b9eff" pointer-events="none"/>`;
-      if(v===0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.3,'#f4f8ff')}</g>`;else if(v===1)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".38" fill="#ff8f3a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".32" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#5a2a00">狐</text></g>`;
+      if(v===0)o+=`<g data-at="${i}" pointer-events="none">${xdisc(x,y,.3,'#f4f8ff')}</g>`;else if(v===1)o+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".38" fill="#ff8f3a" stroke="#ffd9a0" stroke-width=".05"/><text x="${x}" y="${y+.02}" font-size=".32" font-weight="900" text-anchor="middle" dy=".35em" fill="#5a2a00">狐</text></g>`;
       if(i===from)o+=xsel(x,y,.43);if(from!=null&&M.some(m=>m[0]===from&&m[1]===i))o+=xhint(x,y,.12)});
     return xsvg('-.7 -.7 7.4 7.4',o)}};
 /* ---------- ムトレレ ---------- */
@@ -1575,7 +1616,7 @@ GM.mancalab={name:'マンカラベーシック',sub:'先に自分の穴を空に
     let o=`<rect width="8" height="3.2" rx=".9" fill="#1a2e74"/>`;for(let k=0;k<6;k++){o+=pit(k,1.05+k,1.7,.9,1.2);o+=pit(12-k,1.05+k,.3,.9,1.2)}o+=pit(13,.15,.3,.8,2.6,1)+pit(6,7.05,.3,.8,2.6,1);
     return xsvg('0 0 8 3.2',o)}};
 EXT_ORDER.push('morris','musashi','hare','foxhens','mutorere','mancalab');
-PVX.morris=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g fill="none" stroke="rgba(59,158,255,.6)" stroke-width="1.4"><rect x="25" y="5" width="70" height="70"/><rect x="37" y="17" width="46" height="46"/><rect x="49" y="29" width="22" height="22"/><path d="M60 5V29M60 51V75M25 40H49M71 40H95"/></g>';for(const[x,y,f]of[[25,5,'pvW'],[60,5,'pvW'],[95,5,'pvW'],[37,40,'pvB'],[83,63,'pvB'],[71,51,'pvB'],[49,29,'pvW']])o+=pvDisc(x,y,4.6,f);return o};
+PVX.morris=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g fill="none" stroke="rgba(59,158,255,.6)" stroke-width="1.4"><rect x="25" y="5" width="70" height="70"/><rect x="37" y="17" width="46" height="46"/><rect x="49" y="29" width="22" height="22"/><path d="M60 5V29M60 51V75M25 40H49M71 40H95"/></g>';for(const[x,y,f]of[[25,5,0],[60,5,0],[95,5,0],[37,40,1],[83,63,1],[71,51,1],[49,29,0]])o+=nmStone(x,y,5.2,f,'pv');return nmDef('pv')+o};
 PVX.musashi=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/><g stroke="rgba(59,158,255,.6)" stroke-width="1.2" fill="none"><rect x="40" y="26" width="40" height="40"/><path d="M40 36H80M40 46H80M40 56H80M50 26V66M60 6V66M70 26V66M40 26L80 66M80 26L40 66M60 26L40 46L60 66L80 46ZM60 26L40 6H80Z"/></g>';for(let k=0;k<5;k++)o+=`<circle cx="${40+k*10}" cy="26" r="3" fill="#3b9eff"/><circle cx="${40+k*10}" cy="66" r="3" fill="#3b9eff"/>`;return o+'<circle cx="60" cy="46" r="5" fill="#ffd24a" stroke="#ff4d6d" stroke-width="1.4"/>'};
 PVX.hare=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+xlines(HH.pts.map(([c,r])=>[16+c*22,18+r*22]),HH.E,1.3);for(const i of[0,1,3])o+=`<circle cx="${16+HH.pts[i][0]*22}" cy="${18+HH.pts[i][1]*22}" r="5.5" fill="#c0732a"/>`;return o+'<circle cx="104" cy="40" r="5.5" fill="#f4f8ff" stroke="#ff4d8d" stroke-width="1.2"/>'};
 PVX.foxhens=()=>{let o='<rect width="120" height="80" fill="#0f1b4a"/>'+xlines(FH.pts.map(([r,c])=>[33+c*9,9+r*10.4]),FH.E,1);FH.pts.forEach(([r,c])=>{if(r>=3)o+=`<circle cx="${33+c*9}" cy="${9+r*10.4}" r="3.3" fill="#f4f8ff"/>`});return o+'<circle cx="51" cy="29.8" r="4.4" fill="#ff8f3a"/><circle cx="69" cy="19.4" r="4.4" fill="#ff8f3a"/>'};
@@ -1593,15 +1634,17 @@ GM.c3d={name:'立体四目並べ',sub:'4×4×4の立体で4つ並べる',ar:1,si
   rules:['赤が先手。4×4に立てた16本の棒に、交互に玉を1つずつ通していきます。玉は棒の一番下まで落ちます（1本に4つまで）。','縦・横・高さ・斜め（立体の対角線も含む）のどれかの方向に、自分の玉を4つ並べたら勝ち。並び方は全部で76通りあります。','全部埋まったら引き分け。','操作：棒（または棒の上の丸）をタップして玉を落とします。盤をスワイプすると見る向きを回転できます。'],
   init:()=>({b:Array(64).fill(-1),turn:0}),
   moves:s=>[...Array(16).keys()].filter(k=>s.b[48+k]<0),
-  play(s,k){if(k<0||k>15||s.b[48+k]>=0)return 0;let z=0;while(s.b[z*16+k]>=0)z++;const i=z*16+k,p=s.turn;s.b[i]=p;s.last=i;s.msg='';
+  play(s,k){if(k<0||k>15||s.b[48+k]>=0)return 0;let z=0;while(s.b[z*16+k]>=0)z++;const i=z*16+k,p=s.turn;s.b[i]=p;s.last=i;s.mv=[[i,i]];s.msg='';
     const L=C3L.find(l=>l.includes(i)&&l.every(j=>s.b[j]===p));if(L){s.over={w:p};s.win=L}else if(!s.b.includes(-1))s.over={w:-1};else s.turn=1-p;return 2},
   tap(s,ev){const i=idx(ev);return i<0?0:this.play(s,i)},
+  anim(s,bd){const el=bd.querySelector('[data-drop]');if(!el||!el.animate)return;const[dx,dy,z]=el.dataset.drop.split(',').map(Number),T=260+(3-z)*70;
+    el.animate([{translate:`${dx}px ${dy}px`,opacity:.3,offset:0},{translate:`${dx*.4}px ${dy*.4}px`,opacity:1,offset:.55},{translate:'0px 0px',offset:.82},{translate:`${-dx*.05}px ${-dy*.05}px`,offset:.91},{translate:'0px 0px',offset:1}],{duration:T,easing:'cubic-bezier(.5,0,.9,.6)'})},
   view(s,fr,flip){const P=v3P('c3d',flip,1.05),XY=k=>[(k%4)-1.5,1.5-(k/4|0)],L=[];
     const base=[[-2.1,-2.1],[2.1,-2.1],[2.1,2.1],[-2.1,2.1]].map(([x,y])=>P(x,y,-2.05));let o=`<polygon points="${v3poly(base)}" fill="#14245e" stroke="rgba(59,158,255,.7)" stroke-width=".05"/>`;
     for(let k=0;k<16;k++){const[x,y]=XY(k),a=P(x,y,-2.05),b=P(x,y,2.25),can=!s.over&&s.b[48+k]<0;
       L.push({d:(a.d+b.d)/2-.01,s:`<g data-i="${k}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width=".7"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${can?'#8fb8ff':'#4a5f99'}" stroke-width=".07" stroke-linecap="round"/>${can?`<circle cx="${b.x}" cy="${b.y}" r="${(.2*b.k).toFixed(2)}" fill="rgba(59,158,255,.75)"/>`:''}</g>`})}
-    for(let i=0;i<64;i++){const v=s.b[i];if(v<0)continue;const k=i%16,z=i/16|0,[x,y]=XY(k),p=P(x,y,-1.6+z*.95),w=s.win&&s.win.includes(i);
-      L.push({d:p.d,s:`<g data-i="${k}"${fr&&i===s.last?' class="pop"':''}><circle cx="${p.x}" cy="${p.y}" r="${(.42*p.k).toFixed(2)}" fill="url(#xr${v})"${w?' stroke="#ffd24a" stroke-width=".09"':''}/>${i===s.last?`<circle cx="${p.x}" cy="${p.y}" r="${(.1*p.k).toFixed(2)}" fill="#fff"/>`:''}</g>`})}
+    for(let i=0;i<64;i++){const v=s.b[i];if(v<0)continue;const k=i%16,z=i/16|0,[x,y]=XY(k),p=P(x,y,-1.6+z*.95),w=s.win&&s.win.includes(i),top=P(x,y,2.6);
+      L.push({d:p.d,s:`<g data-i="${k}"${i===s.last?` data-drop="${(top.x-p.x).toFixed(2)},${(top.y-p.y).toFixed(2)},${z}"`:''}><circle cx="${p.x}" cy="${p.y}" r="${(.42*p.k).toFixed(2)}" fill="url(#xr${v})"${w?' stroke="#ffd24a" stroke-width=".09"':''}/>${i===s.last?`<circle cx="${p.x}" cy="${p.y}" r="${(.1*p.k).toFixed(2)}" fill="#fff"/>`:''}</g>`})}
     return`<svg class="xb v3" viewBox="-4.2 -4.3 8.4 8.4">${X3DEF}<rect x="-4.2" y="-4.3" width="8.4" height="8.4" fill="transparent"/>${o}${v3sort(L)}<text x="3.95" y="3.9" font-size=".28" fill="rgba(207,227,255,.55)" text-anchor="end">スワイプで回転</text></svg>`}};
 /* ---------- ピラミッド型（ピロス・モザイク）共通 ---------- */
 function pyrMk(N){const pos=[],at=new Map();for(let l=0;l<N;l++)for(let r=0;r<N-l;r++)for(let c=0;c<N-l;c++){at.set(l+','+r+','+c,pos.length);pos.push([l,r,c])}
@@ -1693,7 +1736,7 @@ const RS_UI={flat:false};
 GM.raum={name:'ラウムシャッハ',sub:'5×5×5の立体チェス',sided:2,side:['白','黒'],resign:1,cam:{yaw:-.5,pitch:.42},
   ar:()=>RS_UI.flat?10.6/16.9:1,
   tok:g=>`<span class="tk chs ${g?'bl':'wt'}">♚</span>`,
-  rules:['1907年にフェルディナント・マークが考案した立体チェスです。5段（A〜E）の5×5の盤を重ねた125マスで遊びます。白が先手で、白はA・B段、黒はD・E段から始めます。','ルーク：縦・横・上下の6方向。ビショップ：各平面の斜め（立体の辺の方向）12方向。ユニコーン（U）：立体の対角線の8方向。いずれも何マスでも進めます。','クイーン：ルーク＋ビショップ＋ユニコーンの26方向。キング：同じ26方向に1マス。ナイト：（0,1,2）のマス目だけ跳ぶ（飛び越え可）。','ポーン：前（相手側の列）か上（白）／下（黒）に1マス進み、前・上下と横を組み合わせた斜め1マスの敵を取ります。2マス進みやアンパッサン、キャスリングはありません。','白のポーンはE段の5列目、黒のポーンはA段の1列目に着くと、クイーン・ルーク・ビショップ・ナイト・ユニコーンのどれかに昇格します。','チェックメイトで勝ち。ステイルメイト、同じ局面が3回、双方50手ずつポーンの移動も駒取りもない、キング同士だけ、のときは引き分け。','表示：盤をスワイプすると立体表示を回転できます。「平面表示」で5段を並べた表示に切り替えられます。'],
+  rules:['1907年にフェルディナント・マークが考案した立体チェスです。5段（A〜E）の5×5の盤を重ねた125マスで遊びます。白が先手で、白はA・B段、黒はD・E段から始めます。','ルーク：縦・横・上下の6方向。ビショップ：各平面の斜め（立体の辺の方向）12方向。ユニコーン（左右反転した馬に金の角）：立体の対角線の8方向。いずれも何マスでも進めます。','クイーン：ルーク＋ビショップ＋ユニコーンの26方向。キング：同じ26方向に1マス。ナイト：（0,1,2）のマス目だけ跳ぶ（飛び越え可）。','ポーン：前（相手側の列）か上（白）／下（黒）に1マス進み、前・上下と横を組み合わせた斜め1マスの敵を取ります。2マス進みやアンパッサン、キャスリングはありません。','白のポーンはE段の5列目、黒のポーンはA段の1列目に着くと、クイーン・ルーク・ビショップ・ナイト・ユニコーンのどれかに昇格します。','チェックメイトで勝ち。ステイルメイト、同じ局面が3回、双方50手ずつポーンの移動も駒取りもない、キング同士だけ、のときは引き分け。','表示：盤をスワイプすると立体表示を回転できます。「平面表示」で5段を並べた表示に切り替えられます。'],
   init(){const b=Array(125).fill(null),R1=['R','N','K','N','R'],R2=['B','U','Q','B','U'];
     for(let f=0;f<5;f++){b[rsI(0,0,f)]=[0,R1[f]];b[rsI(0,1,f)]=[0,'P'];b[rsI(1,0,f)]=[0,R2[f]];b[rsI(1,1,f)]=[0,'P'];b[rsI(4,4,f)]=[1,R1[f]];b[rsI(4,3,f)]=[1,'P'];b[rsI(3,4,f)]=[1,R2[f]];b[rsI(3,3,f)]=[1,'P']}
     const s={b,turn:0,half:0,sel:null,pend:null};repInc(s,hkey(b.map(p=>p?p[0]+p[1]:'.'),0));return s},
@@ -1711,22 +1754,22 @@ GM.raum={name:'ラウムシャッハ',sub:'5×5×5の立体チェス',sided:2,si
   act(s,k){if(!s.pend)return 0;if(k==='prX'){s.pend=null;s.sel=null;return 1}return this.play(s,[s.pend[0],s.pend[1],k.slice(2)])},
   uacts:()=>[{k:'ui:flat',label:RS_UI.flat?'立体表示':'平面表示'}],uact(k){if(k==='flat')RS_UI.flat=!RS_UI.flat},
   view(s,fr,flip){const o=s.turn,L=s.over?[]:rsLegal(s,o),tg=s.sel!=null?L.filter(m=>m[0]===s.sel).map(m=>m[1]):[],kq=s.over?-1:rsKing(s.b,o),chk=kq>=0&&rsAtt(s.b,kq,1-o);
-    const glyph=(p,x,y,sz)=>`<text x="${x}" y="${y}" class="gl" font-size="${sz}" text-anchor="middle" dominant-baseline="central" fill="${p[0]?'#070b1c':'#f4f8ff'}" stroke="${p[0]?'#3b9eff':'#000'}" stroke-width="${sz*.045}" font-weight="900">${RS_G[p[1]]}</text>`;
-    if(RS_UI.flat){let out='';for(let l=0;l<5;l++){const slot=flip?l:4-l,gx=(slot%2)*5.6,gy=(slot/2|0)*5.75+.45;
+    const glyph=(p,x,y,sz)=>cgl(p,x,y,sz,RS_G);
+    if(RS_UI.flat){let out=CGF;for(let l=0;l<5;l++){const slot=flip?l:4-l,gx=(slot%2)*5.6,gy=(slot/2|0)*5.75+.45;
         out+=`<text x="${gx+2.5}" y="${gy-.12}" font-size=".38" font-weight="800" fill="#cfe3ff" text-anchor="middle">${'ABCDE'[l]}段</text>`;
         for(let r=0;r<5;r++)for(let f=0;f<5;f++){const i=rsI(l,r,f),x=gx+(flip?4-f:f),y=gy+(flip?r:4-r),p=s.b[i];
           out+=`<rect data-i="${i}" x="${x}" y="${y}" width="1" height="1" fill="${(l+r+f)%2?'#192a66':'#2f4796'}"/>`;
           if(s.last&&s.last.includes(i))out+=`<rect x="${x}" y="${y}" width="1" height="1" fill="rgba(59,158,255,.3)" pointer-events="none"/>`;if(chk&&i===kq)out+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" fill="none" stroke="#ff4d6d" stroke-width=".08" pointer-events="none"/>`;
-          if(p)out+=`<g data-at="${i}" pointer-events="none">${glyph(p,x+.5,y+.55,.82)}</g>`;if(i===s.sel)out+=xsel(x+.5,y+.5,.46);if(tg.includes(i))out+=p?xring(x+.5,y+.5,.44):xhint(x+.5,y+.5,.14)}}
+          if(p)out+=`<g data-at="${i}" pointer-events="none">${glyph(p,x+.5,y+.5,.82)}</g>`;if(i===s.sel)out+=xsel(x+.5,y+.5,.46);if(tg.includes(i))out+=p?xring(x+.5,y+.5,.44):xhint(x+.5,y+.5,.14)}}
       return xsvg('0 0 10.6 16.9',out)}
     const P=v3P('raum',flip,.98),Lq=[],Lp=[],X=(r,f)=>[f-2,r-2];
     for(let i=0;i<125;i++){const[l,r,f]=rsL(i),[x,y]=X(r,f),z=l*1.25-2.5,c=[[-.46,-.46],[.46,-.46],[.46,.46],[-.46,.46]].map(([a,b])=>P(x+a,y+b,z)),pc=P(x,y,z);
       const hl=s.last&&s.last.includes(i)?'rgba(59,158,255,.75)':chk&&i===kq?'#ff4d6d':(l+r+f)%2?'rgba(25,42,102,.62)':'rgba(63,92,180,.5)';
       Lq.push({d:pc.d-.3,s:`<polygon data-i="${i}" points="${v3poly(c)}" fill="${hl}" stroke="rgba(120,170,255,.35)" stroke-width=".02"/>`});
-      const p=s.b[i],q=P(x,y,z+.32);if(p)Lp.push({d:q.d,s:`<g data-i="${i}"><circle cx="${q.x}" cy="${q.y}" r="${(.36*q.k).toFixed(2)}" fill="${i===s.sel?'rgba(255,210,74,.55)':'rgba(10,18,48,.25)'}"/>${glyph(p,q.x,q.y,(.62*q.k).toFixed(2))}</g>`});
+      const p=s.b[i],q=P(x,y,z+.32);if(p)Lp.push({d:q.d,s:`<g data-i="${i}"><circle cx="${q.x}" cy="${q.y}" r="${(.38*q.k).toFixed(2)}" fill="${i===s.sel?'rgba(255,210,74,.6)':p[0]?'rgba(190,215,255,.42)':'rgba(6,12,36,.55)'}" stroke="${p[0]?'rgba(59,158,255,.8)':'rgba(255,255,255,.35)'}" stroke-width=".025"/>${glyph(p,q.x,q.y,(.62*q.k).toFixed(2))}</g>`});
       if(tg.includes(i))Lp.push({d:q.d+.01,s:`<circle data-i="${i}" cx="${q.x}" cy="${q.y}" r="${(.2*q.k).toFixed(2)}" fill="${p?'rgba(255,77,109,.85)':'rgba(59,158,255,.85)'}" stroke="#fff" stroke-width=".03"/>`})}
     let lab='';for(let l=0;l<5;l++){const q=P(-2.95,-2.6,l*1.25-2.5);lab+=`<text x="${q.x}" y="${q.y}" font-size=".34" font-weight="800" fill="#8fb8ff" text-anchor="middle">${'ABCDE'[l]}</text>`}
-    return`<svg class="xb v3" viewBox="-4.4 -4.4 8.8 8.8"><rect x="-4.4" y="-4.4" width="8.8" height="8.8" fill="transparent"/>${v3sort(Lq)}${lab}${v3sort(Lp)}</svg>`}};
+    return`<svg class="xb v3" viewBox="-4.4 -4.4 8.8 8.8">${CGF}<rect x="-4.4" y="-4.4" width="8.8" height="8.8" fill="transparent"/>${v3sort(Lq)}${lab}${v3sort(Lp)}</svg>`}};
 EXT_ORDER.push('raum');
 PVX.raum=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let l=0;l<3;l++){const y=62-l*22;o+=`<polygon points="${20},${y} ${84},${y} ${100},${y-14} ${36},${y-14}" fill="${l%2?'rgba(63,92,180,.55)':'rgba(25,42,102,.75)'}" stroke="#3b9eff" stroke-width=".8"/>`}
   for(const[x,y,g,c]of[[44,58,'♜','#f4f8ff'],[66,56,'♚','#f4f8ff'],[58,36,'U','#070b1c'],[76,14,'♛','#070b1c']])o+=`<text x="${x}" y="${y}" font-size="15" font-weight="900" text-anchor="middle" fill="${c}" stroke="#3b9eff" stroke-width=".6">${g}</text>`;return o};
@@ -1837,8 +1880,9 @@ PVX.orbito=()=>{let o='<rect width="120" height="80" fill="#0a1230"/><rect x="30
 PVX.nonaga=()=>{let o='<rect width="120" height="80" fill="#0a1230"/>';for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++){if(Math.abs(q+r)>2)continue;const[x,y]=hxXY(q,r,8.4);o+=`<path d="${hxPath(60+x,40+y,8.2)}" fill="#1d3270" stroke="#0a1230" stroke-width="1"/>`}
   for(const[q,r,c]of[[2,0,0],[-1,1,0],[0,-2,0],[0,2,1],[-2,0,1],[1,-1,1]]){const[x,y]=hxXY(q,r,8.4);o+=`<circle cx="${60+x}" cy="${40+y}" r="4.8" fill="${c?'#2a2f45':C2[0]}" stroke="${c?'#8fb8ff':'#ffb3cf'}" stroke-width="1.2"/>`}return o};
 /* ---------- チェス系の共通表示（8×8 SVG） ---------- */
-const cgl=(p,x,y,sz,G)=>`<text x="${x}" y="${y}" class="gl" font-size="${sz}" text-anchor="middle" dominant-baseline="central" fill="${p[0]?'#070b1c':'#f4f8ff'}" stroke="${p[0]?'#3b9eff':'#000'}" stroke-width="${(sz*.045).toFixed(3)}" font-weight="900">${(G||CG)[p[1]]||p[1]}</text>`;
-function c8view(s,flip,o){const V=i=>flip?63-i:i,P=i=>[V(i)%8+.5,(V(i)>>3)+.5+(o.top||0)];let h='';
+const CGF=`<defs><filter id="cgw" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation=".018" flood-color="#000"/><feDropShadow dx="0" dy="0" stdDeviation=".035" flood-color="#000"/><feDropShadow dx="0" dy=".045" stdDeviation=".001" flood-color="#000" flood-opacity=".45"/></filter><filter id="cgb" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation=".018" flood-color="#3b9eff"/><feDropShadow dx="0" dy="0" stdDeviation=".035" flood-color="#3b9eff"/></filter></defs>`;
+const cgl=(p,x,y,sz,G)=>{const g=(G||CG)[p[1]]||p[1],u=g==='U',k=+sz;return`<text x="${u?-x:x}" y="${y}" class="gl" font-size="${sz}" text-anchor="middle" dy=".35em" fill="${p[0]?'#070b1c':'#f4f8ff'}" filter="url(#cg${p[0]?'b':'w'})"${u?' transform="scale(-1 1)"':''}>${u?'♞':g}</text>`+(u?`<path d="M${(x+k*.06).toFixed(3)} ${(y-k*.28).toFixed(3)}l${(k*.2).toFixed(3)} ${(-k*.2).toFixed(3)}l${(-k*.08).toFixed(3)} ${(k*.24).toFixed(3)}z" fill="#ffd24a" stroke="#7a5a00" stroke-width="${(k*.02).toFixed(3)}"/>`:'')};
+function c8view(s,flip,o){const V=i=>flip?63-i:i,P=i=>[V(i)%8+.5,(V(i)>>3)+.5+(o.top||0)];let h=CGF;
   for(let i=0;i<64;i++){const[x,y]=P(i),r=i>>3,c=i&7;h+=`<rect data-i="${i}" x="${x-.5}" y="${y-.5}" width="1" height="1" fill="${o.plain?((r+c)%2?'#22377f':'#22377f'):(r+c)%2?'#192a66':'#2f4796'}"/>`;
     if(s.last&&s.last.includes(i))h+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="rgba(59,158,255,.32)" pointer-events="none"/>`;if(o.chk===i)h+=`<rect x="${x-.46}" y="${y-.46}" width=".92" height=".92" fill="none" stroke="#ff4d6d" stroke-width=".08" pointer-events="none"/>`}
   if(o.plain)for(let k=1;k<8;k++)h+=`<path d="M${k} ${o.top||0}v8M0 ${k+(o.top||0)}h8" stroke="rgba(120,170,255,.45)" stroke-width=".03" pointer-events="none"/>`;
@@ -1871,12 +1915,12 @@ GM.zh={name:'クレイジーハウス',sub:'取った駒を打てるチェス',a
     if(s.b[i]&&s.b[i][0]===o&&L.some(m=>m.f===i)){s.sel=s.sel===i?null:i;return 1}if(s.sel!=null||s.dsel){s.sel=null;s.dsel=null;return 1}return 0},
   acts(s){return s.pend?[['Q','クイーン'],['R','ルーク'],['B','ビショップ'],['N','ナイト']].map(([k,l])=>({k:'pr'+k,label:l,pri:k==='Q'})):[]},
   act(s,k){if(!s.pend)return 0;return this.play(s,{f:s.pend.f,t:s.pend.t,pr:k.slice(2)})},
-  anim(s,bd,flip){c8anim(bd,s,flip,1.15)},
-  view(s,fr,flip){const o=s.turn,L=s.over||s.pend?[]:zhLegal(s,o),tg=new Set(L.filter(m=>s.dsel?m.d===s.dsel:(s.sel!=null&&m.f===s.sel)).map(m=>m.t)),kq=s.over?-1:chKing(s.b,o),chk=kq>=0&&chAtt(s.b,kq,1-o)?kq:-1;
-    let h=c8view(s,flip,{top:1.15,tg,chk,mark:(p,i)=>s.pm[i]});
-    const hand=(w,y)=>{let x=.1,g=`<rect x="0" y="${y}" width="8" height="1" rx=".2" fill="${w===o&&!s.over?'rgba(59,158,255,.18)':'rgba(59,158,255,.07)'}"/>`;for(const t of ZH_T){const n=s.hd[w][t]||0;if(!n)continue;
-      g+=`<g data-hand="${w}:${t}"><rect x="${x}" y="${y+.05}" width="1.5" height=".9" rx=".15" fill="${s.dsel===t&&w===o?'#3b6fd6':'transparent'}"/>${cgl([w,t],x+.5,y+.53,.78)}<text x="${x+1.15}" y="${y+.6}" font-size=".38" font-weight="900" fill="#ffd24a">${n}</text></g>`;x+=1.55}return g};
-    return xsvg('0 0 8 10.3',h+hand(flip?0:1,0)+hand(flip?1:0,9.3))}};
+  view(s,fr,flip){const o=s.turn,L=s.over||s.pend?[]:zhLegal(s,o),tg=new Set(L.filter(m=>s.dsel?m.d===s.dsel:(s.sel!=null&&m.f===s.sel)).map(m=>m.t)),kq=s.over?-1:chKing(s.b,o),chk=kq>=0&&chAtt(s.b,kq,1-o);let h='';
+    for(let d=0;d<64;d++){const i=flip?63-d:d,r=i>>3,c=i&7,p=s.b[i];
+      h+=`<div class="cl ${(r+c)%2?'dk':'lt'}${s.last&&s.last.includes(i)?' lm2':''}${chk&&i===kq?' chk':''}" data-i="${i}">${p?`<span class="cp ${p[0]?'bl':'wt'}${p[0]!==(flip?1:0)?' up':''}${i===s.sel?' sel':''}${fr&&i===s.fresh?' pop':''}">${CG[p[1]]}</span>${s.pm[i]?'<i class="zpm"></i>':''}`:''}${tg.has(i)?(p?'<span class="ring"></span>':'<span class="hint"></span>'):''}</div>`}
+    const hand=w=>{let g='';for(const t of ZH_T){const n=s.hd[w][t]||0;if(!n)continue;g+=`<button class="zhp${s.dsel===t&&w===o?' on':''}" data-hand="${w}:${t}"><span class="${w?'bl':'wt'}${w!==(flip?1:0)?' up':''}">${CG[t]}</span><b>${n}</b></button>`}
+      return`<div class="zhh${w===o&&!s.over?' on':''}">${g||'<small>持ち駒なし</small>'}</div>`};
+    return`<div class="zhw">${hand(flip?0:1)}<div class="chb">${h}</div>${hand(flip?1:0)}</div>`}};
 /* ---------- マークルック／チャトランガ（共通の小さなエンジン） ---------- */
 const TH_STEP={K:CAL,M:CDG,F:CDG,S:[...CDG,[-1,0]],N:CN8,E:[[-2,-2],[-2,2],[2,-2],[2,2]]};
 function thTg(b,i,cap){const p=b[i],o=p[0],t=p[1],r=i>>3,c=i&7,f=o?-1:1,out=[];/* 白は上方向（行が減る） */
@@ -1970,7 +2014,7 @@ GM.cchess={name:'円形チェス',sub:'リング状の盤で遊ぶチェス',ar:
   pos(i,flip){const R=ccR(i),S=ccS(i),rad=4.6-R*.95-.475,a=(S+.5)/16*2*Math.PI+(flip?0:Math.PI);return[+(rad*Math.sin(a)).toFixed(3),+(rad*Math.cos(a)).toFixed(3)]},
   anim(s,bd,flip){svgAnim(bd,s,i=>this.pos(i,flip))},
   view(s,fr,flip){const o=s.turn,L=s.over?[]:ccLegal(s,o),tg=new Set(L.filter(m=>m.f===s.sel).map(m=>m.t)),kq=s.over?-1:ccKing(s.b,o),chk=kq>=0&&ccAtt(s.b,kq,1-o)?kq:-1,st=s.over?[]:[].concat(...ccStuck(s.b,o));
-    let h=`<circle r="4.75" fill="#0a1230"/>`;const arcP=(r1,r2,a1,a2)=>{const p=(r,a)=>`${(r*Math.sin(a)).toFixed(3)} ${(r*Math.cos(a)).toFixed(3)}`;return`M${p(r2,a1)}A${r2} ${r2} 0 0 0 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 0 1 ${p(r1,a1)}Z`};
+    let h=CGF+`<circle r="4.75" fill="#0a1230"/>`;const arcP=(r1,r2,a1,a2)=>{const p=(r,a)=>`${(r*Math.sin(a)).toFixed(3)} ${(r*Math.cos(a)).toFixed(3)}`;return`M${p(r2,a1)}A${r2} ${r2} 0 0 0 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 0 1 ${p(r1,a1)}Z`};
     for(let i=0;i<64;i++){const R=ccR(i),S=ccS(i),r2=4.6-R*.95,r1=r2-.95,f=flip?0:Math.PI,a1=S/16*2*Math.PI+f,a2=(S+1)/16*2*Math.PI+f;
       h+=`<path data-i="${i}" d="${arcP(r1,r2,a1,a2)}" fill="${s.last&&s.last.includes(i)?'#3b6fd6':i===chk?'#a8324f':(R+S)%2?'#192a66':'#2f4796'}" stroke="#0a1230" stroke-width=".02"/>`}
     h+=`<circle r=".8" fill="#0a1230" stroke="rgba(59,158,255,.5)" stroke-width=".04"/>`;
@@ -2019,7 +2063,7 @@ GM.xiangqi={name:'シャンチー',sub:'中国の象棋',ar:9/10,sided:2,side:['
     for(let r=0;r<10;r++)h+=`<path d="M0 ${r}H8"/>`;for(let c=0;c<9;c++)h+=c===0||c===8?`<path d="M${c} 0V9"/>`:`<path d="M${c} 0V4M${c} 5V9"/>`;
     h+=`<path d="M3 0L5 2M5 0L3 2M3 7L5 9M5 7L3 9"/></g><text x="4" y="4.55" font-size=".5" font-weight="800" text-anchor="middle" fill="rgba(143,184,255,.55)" letter-spacing=".6">楚河　　漢界</text>`;
     for(let i=0;i<90;i++){const[x,y]=P(i),p=s.b[i];h+=xhit(x,y,.48,i);
-      if(p)h+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".43" fill="#f3e2bf" stroke="${i===kq&&chk?'#ff4d6d':p[0]?'#111':'#c8102e'}" stroke-width="${i===kq&&chk?.09:.05}"/><circle cx="${x}" cy="${y}" r=".35" fill="none" stroke="${p[0]?'#111':'#c8102e'}" stroke-width=".025"/><text x="${x}" y="${y+.02}" font-size=".46" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="${p[0]?"#111":"#c8102e"}">${XQ_CH[p[0]][p[1]]}</text></g>`;
+      if(p)h+=`<g data-at="${i}" pointer-events="none"><circle cx="${x}" cy="${y}" r=".43" fill="#f3e2bf" stroke="${i===kq&&chk?'#ff4d6d':p[0]?'#111':'#c8102e'}" stroke-width="${i===kq&&chk?.09:.05}"/><circle cx="${x}" cy="${y}" r=".35" fill="none" stroke="${p[0]?'#111':'#c8102e'}" stroke-width=".025"/><text x="${x}" y="${y+.02}" font-size=".46" font-weight="900" text-anchor="middle" dy=".35em" fill="${p[0]?"#111":"#c8102e"}">${XQ_CH[p[0]][p[1]]}</text></g>`;
       if(s.last&&s.last.includes(i))h+=`<circle cx="${x}" cy="${y}" r=".48" fill="none" stroke="rgba(59,158,255,.85)" stroke-width=".05" pointer-events="none"/>`;
       if(i===s.sel)h+=xsel(x,y,.47);if(tg.has(i))h+=p?xring(x,y,.46):xhint(x,y,.13)}
     return xsvg('-.6 -.6 9.2 10.2',h)}};
