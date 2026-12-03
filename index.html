@@ -403,6 +403,13 @@ h1{font-size:clamp(30px,8.4vw,52px);line-height:1.12;letter-spacing:-.01em;margi
 .face .zhp span.up{rotate:180deg}
 .zhp b{font-size:min(3.8cqw,3cqh);color:#ffd24a;font-weight:900}
 .chb .zpm{position:absolute;right:9%;top:9%;width:15%;height:15%;border-radius:50%;background:#ffd24a;box-shadow:0 0 3px #000;pointer-events:none}
+
+.xb .flA,.xb .flB{transform-box:fill-box;transform-origin:center}
+.xb .flA{animation:flA .44s ease-in both}
+.xb .flB{animation:flB .44s ease-out both}
+@keyframes flA{0%{transform:scaleX(1)}50%,100%{transform:scaleX(0)}}
+@keyframes flB{0%,50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.xb .flA{animation:none;opacity:0}.xb .flB{animation:none}}
 /*EXTCSS-END*/
 </style>
 </head>
@@ -927,7 +934,7 @@ squares:{name:'スクエアーズ',sub:'石で正方形を作って得点',ar:1,
       if(i===s.last)st+=`<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="#fff" stroke-width=".035" stroke-dasharray=".1 .08"/>`}
     const defs='<defs><radialGradient id="sqR" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ff8a9a"/><stop offset="1" stop-color="#ff1f3d"/></radialGradient><radialGradient id="sqB" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#7fd0ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs>';
     return`<svg class="sqb" viewBox="0 0 7 7">${defs}${g}<g pointer-events="none">${fills}${lines}${st}</g></svg>`}},
-checkers:{name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:['赤','白'],unit:'駒',
+checkers:{hop:(f,t)=>Math.abs((f>>3)-(t>>3))===2,name:'チェッカー',sub:'飛び越えて取る',ar:1,sided:1,side:['赤','白'],unit:'駒',
   tok:g=>`<span class="tk" style="background:${g?'#e8f1ff':'#ff4d6d'};box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)"></span>`,
   rules:['赤（手前）が先手。色の濃いマスだけを使い、駒は斜め前に1マス進みます。','相手の駒を斜めに飛び越えると取れます。取れるときは必ず取ります。取り方が複数あるときは、どれを選んでも構いません（多く取れる方でなくてよい）。','続けて飛び越えられるときは、最後まで取り切ります。','一番奥まで進んだ駒は「王」になり、後ろにも1マスずつ進めます。取りの途中で王になったら、そこで手番は終わります。','相手の駒をすべて取るか、動けなくしたら勝ち。','同じ局面が3回目に現れたとき、または双方40手ずつ駒取りも王でない駒の前進もなかったときは引き分け。','世界チェッカー・ドラフツ連盟（WCDF）の公式ルールに基づいています。引き分けは本来は申し出が必要ですが、このアプリでは自動で判定します。'],
   init(){const b=Array(64).fill(0);for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]=3;else if(r>4)b[i]=1}}return{b,turn:0,sel:null,chain:null,quiet:0,prog:false,rep:{[hkey(b,0)]:1}}},
@@ -1442,7 +1449,7 @@ GM.slipe={name:'スライプ',sub:'すべる駒で中央をねらう',ar:1,sided
   view(s,fr,flip){const V=i=>flip?24-i:i,P=i=>[V(i)%5+.5,(V(i)/5|0)+.5],tg=s.sel!=null?slMoves(s.b,s.turn).filter(m=>m[0]===s.sel).map(m=>m[1]):[];let o=`<rect width="5" height="5" rx=".25" fill="#0a1230"/>`;
     for(let i=0;i<25;i++){const[x,y]=P(i);o+=`<rect data-i="${i}" x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="${i===12?'#24408f':'#14245e'}" stroke="${i===12?'#ffd24a':'none'}" stroke-width=".04"/>`;
       if(s.last&&s.last.includes(i))o+=`<rect x="${x-.46}" y="${y-.46}" width=".92" height=".92" rx=".1" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
-    for(let i=0;i<25;i++){const[x,y]=P(i),v=s.b[i],sl=i===s.sel;if(v>=0)o+=`<g data-at="${i}" pointer-events="none"${sl?' filter="url(#xglow)"':''}>${`<rect x="${x-.35}" y="${y-.35}" width=".7" height=".7" rx=".13" fill="${C2[v>>1]}" stroke="${sl?'#bfe6ff':v&1?'#ffd24a':'rgba(255,255,255,.4)'}" stroke-width="${sl?.07:v&1?.07:.035}"/>`+(v&1?`<path d="M${x-.2} ${y+.12}l.06-.28.14.14.14-.14.06.28z" fill="#ffd24a"/>`:'')}</g>`;
+    for(let i=0;i<25;i++){const[x,y]=P(i),v=s.b[i],sl=i===s.sel;if(v>=0)o+=`<g data-at="${i}" pointer-events="none">${sl?[[.26,'#3b9eff',.18],[.16,'#3b9eff',.35],[.09,'#7fd0ff',.7]].map(([w,c,a])=>`<rect x="${x-.35}" y="${y-.35}" width=".7" height=".7" rx=".13" fill="none" stroke="${c}" stroke-opacity="${a}" stroke-width="${w}"/>`).join(''):''}${`<rect x="${x-.35}" y="${y-.35}" width=".7" height=".7" rx=".13" fill="${C2[v>>1]}" stroke="${sl?'#bfe6ff':v&1?'#ffd24a':'rgba(255,255,255,.4)'}" stroke-width="${sl?.07:v&1?.07:.035}"/>`+(v&1?`<path d="M${x-.2} ${y+.12}l.06-.28.14.14.14-.14.06.28z" fill="#ffd24a"/>`:'')}</g>`;
       if(tg.includes(i))o+=xhint(x,y,.13)}
     return xsvg('0 0 5 5',o)}};
 /* ---------- ノッカノッカ ---------- */
@@ -1471,7 +1478,8 @@ GM.nocca={name:'ノッカノッカ',sub:'乗っかって進む立体将棋',ar:5
     for(let i=0;i<N;i++){const[x,y]=P(i),r=i/NC_W|0,c=i%NC_W;o+=`<rect data-i="${i}" x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="${(r+c)%2?'#192a66':'#22377f'}"/>`;
       if(s.last&&s.last.includes(i))o+=`<rect x="${x-.47}" y="${y-.47}" width=".94" height=".94" rx=".08" fill="rgba(59,158,255,.25)" pointer-events="none"/>`}
     for(let i=0;i<N;i++){const[x,y]=P(i),st=s.b[i];if(st.length){const pc=(p,k)=>`<ellipse cx="${x}" cy="${(y+.16-k*.17).toFixed(3)}" rx=".37" ry=".3" fill="url(#g${p?0:1})" stroke="${p?'rgba(59,158,255,.8)':'#8aa4d8'}" stroke-width=".03"/>`,n=st.length;
-        o+=`<g pointer-events="none">${st.slice(0,-1).map(pc).join('')}</g><g data-at="${i}" pointer-events="none"${i===s.sel?' filter="url(#xglow)"':''}>${i===s.sel?pc(st[n-1],n-1).replace(/stroke="[^"]*" stroke-width="[^"]*"/,'stroke="#bfe6ff" stroke-width=".07"'):pc(st[n-1],n-1)}</g>`;if(n>1)o+=`<text x="${x+.33}" y="${y-.3}" font-size=".26" font-weight="900" fill="#ffd24a" text-anchor="middle" pointer-events="none">${n}</text>`}
+        const ty=(y+.16-(n-1)*.17).toFixed(3),glow=i===s.sel?[[.26,'#3b9eff',.18],[.16,'#3b9eff',.35],[.09,'#7fd0ff',.7]].map(([w,c,a])=>`<ellipse cx="${x}" cy="${ty}" rx=".37" ry=".3" fill="none" stroke="${c}" stroke-opacity="${a}" stroke-width="${w}"/>`).join(''):'';
+        o+=`<g pointer-events="none">${st.slice(0,-1).map(pc).join('')}</g><g data-at="${i}" pointer-events="none">${glow}${i===s.sel?pc(st[n-1],n-1).replace(/stroke="[^"]*" stroke-width="[^"]*"/,'stroke="#dff3ff" stroke-width=".05"'):pc(st[n-1],n-1)}</g>`;if(n>1)o+=`<text x="${x+.33}" y="${y-.3}" font-size=".26" font-weight="900" fill="#ffd24a" text-anchor="middle" pointer-events="none">${n}</text>`}
       if(M.some(m=>m[1]===i))o+=xhint(x,y,.13)}
     return xsvg('0 0 5 7.6',o)}};
 EXT_ORDER.push('amazons','loa','surakarta','slipe','nocca');
@@ -2154,7 +2162,8 @@ GM.nipp={name:'ニップ',sub:'円周もつながる丸いリバーシ',ar:1,sid
   view(s,fr){const L=s.over?[]:npLegal(s.b,s.turn);let o=`<circle cx="4" cy="4" r="4.25" fill="#0c3b22" stroke="#0a2e1b" stroke-width=".12"/>`;
     o+=`<polygon points="${NP_RING.map(i=>NP_XY(i).join(',')).join(' ')}" fill="none" stroke="rgba(255,210,74,.75)" stroke-width=".07" stroke-linejoin="round"/>`;
     for(let i=0;i<64;i++){if(NP_OFF.has(i))continue;const[x,y]=NP_XY(i),v=s.b[i];o+=`<circle data-i="${i}" cx="${x}" cy="${y}" r=".46" fill="#1f8a50" stroke="${NP_RING.includes(i)?'rgba(255,210,74,.8)':'rgba(0,0,0,.25)'}" stroke-width="${NP_RING.includes(i)?.045:.03}"/>`;
-      if(v>=0)o+=`<g pointer-events="none"${fr&&(i===s.last||(s.flip||[]).includes(i))?' class="pop"':''}>${wstone(x,y,.41,v)}</g>`;else if(L.includes(i))o+=`<circle cx="${x}" cy="${y}" r=".11" fill="rgba(255,255,255,.6)" pointer-events="none"/>`;if(i===s.last)o+=xlast(x,y,.08)}
+      const fl=fr&&(s.flip||[]).includes(i);if(v>=0&&fl){const ox=NP_XY(s.last),dl=(Math.max(Math.abs(x-ox[0]),Math.abs(y-ox[1]))*.07).toFixed(2);o+=`<g pointer-events="none"><g class="flA" style="animation-delay:${dl}s">${wstone(x,y,.41,1-v)}</g><g class="flB" style="animation-delay:${dl}s">${wstone(x,y,.41,v)}</g></g>`}
+      else if(v>=0)o+=`<g pointer-events="none"${fr&&i===s.last?' class="pop"':''}>${wstone(x,y,.41,v)}</g>`;else if(L.includes(i))o+=`<circle cx="${x}" cy="${y}" r=".11" fill="rgba(255,255,255,.6)" pointer-events="none"/>`;if(i===s.last)o+=xlast(x,y,.08)}
     return xsvg('-.3 -.3 8.6 8.6',o)}};
 /* ---------- リンクスライダー ---------- */
 function lsMoves(s){const p=s.turn,pos=s.pp[p],x=pos%7,y=pos/7|0,o=[];
@@ -2415,7 +2424,7 @@ function animMoves(G,s,bd,flip){
   for(const[f,t]of s.mv){const a=bd.querySelector(`[data-i="${f}"]`),b=bd.querySelector(`[data-i="${t}"]`);if(!a||!b)continue;
     const p=b.querySelector('.cp,.km,.pc');if(!p||!p.animate)continue;
     const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),dx=(ra.left-rb.left)*k,dy=(ra.top-rb.top)*k;if(!dx&&!dy)continue;
-    b.style.zIndex=5;const an=p.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:260,easing:'cubic-bezier(.3,.7,.2,1)'});
+    b.style.zIndex=5;const hop=G.hop&&G.hop(f,t),an=p.animate(hop?[{translate:`${dx}px ${dy}px`,scale:1},{translate:`${dx/2}px ${dy/2}px`,scale:1.38,offset:.5},{translate:'0px 0px',scale:1}]:[{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:hop?400:260,easing:hop?'ease-in-out':'cubic-bezier(.3,.7,.2,1)'});
     an.onfinish=an.oncancel=()=>{b.style.zIndex=''}}}
 function canUndo(){const A=app();if(!A||!A.hist.length)return false;if(!net)return true;const prev=JSON.parse(A.hist[A.hist.length-1]);return(prev.turn^(A.swap?1:0))===net.seat&&!!net.conn}
 function record(sign){const A=app(),w=A.s.over.w,k=w<0?2:w^(A.swap?1:0);if(net){A.rs=A.rs||[0,0,0];A.rs[k]+=sign}else{const t=tally[cur]||(tally[cur]=[0,0,0]);t[k]+=sign}}
